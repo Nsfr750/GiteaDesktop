@@ -31,6 +31,54 @@ TRANSLATIONS = {
             "Monero:\n47Jc6MC47WJVFhiQFYwHyBNQP5BEsjUPG6tc8R37FwcTY8K5Y3L"
             "vFzveSXoGiaDQSxDrnCUBJ5WBj6Fgmsfix8VPD4w3gXF"
         ),
+        "log_title": "Log dell'applicazione",
+        "log_empty": "(log vuoto)",
+        "log_not_found": "Nessun file di log trovato in:\n{path}",
+        "reload": "Aggiorna",
+        "help_title": "Guida di Gitea Desktop",
+        "help_text": (
+            "<h2>Come usare Gitea Desktop</h2>"
+            "<h3>1. Configurazione iniziale</h3>"
+            "<p>In <i>File → Opzioni</i> inserisci l'URL del tuo server Gitea e "
+            "un token di accesso (creato in Gitea: <i>Impostazioni → Applicazioni "
+            "→ Genera token</i>), oppure usa <b>Accedi con OAuth</b> con un'app "
+            "OAuth registrata (redirect <code>http://127.0.0.1:8765/callback</code>). "
+            "Qui trovi anche identità Git, strategia di pull, editor esterno, "
+            "firma dei commit e lingua.</p>"
+            "<h3>2. Repository</h3>"
+            "<ul><li><b>Clona</b> dall'elenco dei tuoi repository o incollando un URL.</li>"
+            "<li><b>Aggiungi</b> una cartella locale esistente.</li>"
+            "<li><b>Crea</b> un nuovo repository con README, .gitignore e branch.</li>"
+            "<li><b>Pubblica</b> su Gitea dal pulsante di sync o dal menu Repository.</li></ul>"
+            "<h3>3. Scheda Modifiche</h3>"
+            "<ul><li>Spunta i file da mettere in stage; dal menu contestuale puoi "
+            "<b>mettere in stage singoli hunk</b>, scartare, ignorare o risolvere conflitti.</li>"
+            "<li>Le immagini mostrano l'anteprima prima/dopo.</li>"
+            "<li>Commit con riepilogo, descrizione e <b>co-autori</b> "
+            "(trailer <code>Co-authored-by:</code>); supporto ad amend e annulla commit.</li></ul>"
+            "<h3>4. Scheda Cronologia</h3>"
+            "<ul><li>Grafo dei branch a corsie colorate, ricerca, diff per commit "
+            "con anteprima immagini e stato della firma.</li>"
+            "<li>Menu contestuale: branch, tag, checkout, revert, cherry-pick, "
+            "reset, apri su Gitea.</li></ul>"
+            "<h3>5. Pull request e Issue</h3>"
+            "<ul><li>PR: elenco, creazione, checkout locale, merge "
+            "(merge/rebase/rebase-merge/squash), chiusura.</li>"
+            "<li>Issue: elenco con etichette e assegnatari, creazione, "
+            "commenti, assegnazione, chiusura/riapertura.</li></ul>"
+            "<h3>6. Repository → Strumenti</h3>"
+            "<ul><li><b>Stash</b>: crea, applica, pop, elimina con anteprima.</li>"
+            "<li><b>Submodule</b>: elenco, aggiunta, aggiornamento, sync, deinit.</li>"
+            "<li><b>Git LFS</b>: inizializza, traccia pattern, pull, ambiente.</li></ul>"
+            "<h3>7. Scorciatoie</h3>"
+            "<p><code>Ctrl+1…4</code> schede · <code>F5</code> aggiorna · "
+            "<code>Ctrl+P</code> push · <code>Ctrl+Shift+P</code> pull · "
+            "<code>Ctrl+B</code> branch · <code>Ctrl+R</code> nuova PR · "
+            "<code>Ctrl+`</code> terminale · <code>F1</code> questa guida.</p>"
+            "<h3>8. Menu Info</h3>"
+            "<p>Guida, log dell'applicazione, controllo aggiornamenti da GitHub, "
+            "Informazioni e Sponsor.</p>"
+        ),
         "update_title": "Aggiornamenti",
         "update_no_release": "Nessuna release trovata su GitHub.",
         "update_available": (
@@ -60,6 +108,56 @@ TRANSLATIONS = {
             "PayPal: https://paypal.me/3dmega\n\n"
             "Monero:\n47Jc6MC47WJVFhiQFYwHyBNQP5BEsjUPG6tc8R37FwcTY8K5Y3L"
             "vFzveSXoGiaDQSxDrnCUBJ5WBj6Fgmsfix8VPD4w3gXF"
+        ),
+        "log_title": "Application log",
+        "log_empty": "(empty log)",
+        "log_not_found": "No log file found at:\n{path}",
+        "reload": "Reload",
+        "help_title": "Gitea Desktop Help",
+        "help_text": (
+            "<h2>Using Gitea Desktop</h2>"
+            "<h3>1. Initial setup</h3>"
+            "<p>In <i>File → Options</i> enter your Gitea server URL and an "
+            "access token (create it in Gitea: <i>Settings → Applications → "
+            "Generate token</i>), or use <b>Sign in with OAuth</b> with a "
+            "registered OAuth app (redirect "
+            "<code>http://127.0.0.1:8765/callback</code>). Here you also find "
+            "Git identity, pull strategy, external editor, commit signing and "
+            "language.</p>"
+            "<h3>2. Repositories</h3>"
+            "<ul><li><b>Clone</b> from your repository list or by pasting a URL.</li>"
+            "<li><b>Add</b> an existing local folder.</li>"
+            "<li><b>Create</b> a new repository with README, .gitignore and branch.</li>"
+            "<li><b>Publish</b> to Gitea from the sync button or the Repository "
+            "menu.</li></ul>"
+            "<h3>3. Changes tab</h3>"
+            "<ul><li>Tick files to stage; the context menu lets you <b>stage "
+            "individual hunks</b>, discard, ignore or resolve conflicts.</li>"
+            "<li>Images show a before/after preview.</li>"
+            "<li>Commit with summary, description and <b>co-authors</b> "
+            "(<code>Co-authored-by:</code> trailers); amend and undo supported.</li></ul>"
+            "<h3>4. History tab</h3>"
+            "<ul><li>Colored-lane branch graph, search, per-commit diff with "
+            "image preview and signature status.</li>"
+            "<li>Context menu: branch, tag, checkout, revert, cherry-pick, "
+            "reset, open on Gitea.</li></ul>"
+            "<h3>5. Pull requests and Issues</h3>"
+            "<ul><li>PRs: list, create, local checkout, merge "
+            "(merge/rebase/rebase-merge/squash), close.</li>"
+            "<li>Issues: list with labels and assignees, create, comment, "
+            "assign, close/reopen.</li></ul>"
+            "<h3>6. Repository → Tools</h3>"
+            "<ul><li><b>Stash</b>: create, apply, pop, drop with preview.</li>"
+            "<li><b>Submodules</b>: list, add, update, sync, deinit.</li>"
+            "<li><b>Git LFS</b>: init, track patterns, pull, env.</li></ul>"
+            "<h3>7. Shortcuts</h3>"
+            "<p><code>Ctrl+1…4</code> tabs · <code>F5</code> refresh · "
+            "<code>Ctrl+P</code> push · <code>Ctrl+Shift+P</code> pull · "
+            "<code>Ctrl+B</code> branches · <code>Ctrl+R</code> new PR · "
+            "<code>Ctrl+`</code> terminal · <code>F1</code> this help.</p>"
+            "<h3>8. Info menu</h3>"
+            "<p>Help, application log, update check from GitHub, About and "
+            "Sponsor.</p>"
         ),
         "update_title": "Updates",
         "update_no_release": "No release found on GitHub.",
@@ -382,6 +480,42 @@ TRANSLATIONS = {
         "Informazioni": "About",
         "Controlla aggiornamenti": "Check for updates",
         "Controllo aggiornamenti…": "Checking for updates…",
+        "Guida": "Help",
+        "Visualizza log": "View log",
+        "Assegnati": "Assignees",
+        "Commenta…": "Comment…",
+        "Assegna…": "Assign…",
+        "Nuovo commento": "New comment",
+        "Testo del commento:": "Comment text:",
+        "Invio commento…": "Sending comment…",
+        "Assegna issue": "Assign issue",
+        "Login degli assegnatari (virgola, vuoto = nessuno):":
+            "Assignee logins (comma separated, empty = none):",
+        "Firma i commit (GPG/SSH)": "Sign commits (GPG/SSH)",
+        "ID chiave GPG o percorso chiave SSH (vuoto = predefinita)":
+            "GPG key ID or SSH key path (empty = default)",
+        "Chiave di firma:": "Signing key:",
+        "Firma: {s}{signer}": "Signature: {s}{signer}",
+        "valida": "valid",
+        "non valida": "invalid",
+        "valida (validità sconosciuta)": "valid (unknown validity)",
+        "scaduta": "expired",
+        "chiave scaduta": "key expired",
+        "chiave revocata": "key revoked",
+        "non verificabile": "cannot verify",
+        "Git LFS non è installato. Installalo e riavvia l'app.":
+            "Git LFS is not installed. Install it and restart the app.",
+        "Pattern tracciati (.gitattributes):": "Tracked patterns (.gitattributes):",
+        "File LFS:": "LFS files:",
+        "Inizializza LFS": "Initialize LFS",
+        "Traccia pattern…": "Track pattern…",
+        "Pull LFS": "LFS pull",
+        "Ambiente": "Environment",
+        "(nessun pattern)": "(no patterns)",
+        "(nessun file LFS)": "(no LFS files)",
+        "Traccia pattern": "Track pattern",
+        "Pattern da tracciare (es. *.psd):": "Pattern to track (e.g. *.psd):",
+        "Ambiente Git LFS": "Git LFS environment",
         # --- Hunks / images / graph / issues / submodules / OAuth ------------
         "Stage hunk — {path}": "Stage hunks — {path}",
         "{n} hunk da mettere in stage": "{n} hunks to stage",

@@ -47,6 +47,21 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
 - Controllo aggiornamenti (`update.py`, voce «Controlla aggiornamenti»
   nel menu Info): confronta la release più recente su GitHub con la
   versione installata e propone di aprire la pagina delle release.
+- Issue: commenti (visualizzazione e invio) e assegnatari
+  (colonna dedicata, dialog di assegnazione).
+- Gestione Git LFS (`Repository → Git LFS…`): pattern tracciati, file LFS,
+  inizializzazione, track, pull e informazioni sull'ambiente.
+- Firma dei commit (GPG/SSH) dalle Opzioni con chiave opzionale; stato
+  della firma mostrato nei dettagli del commit in Cronologia.
+- `logger.py`: log applicativo con rotazione in `logs/gitea_desktop.log`;
+  `view_log.py` con visualizzatore (Info → Visualizza log).
+- `help.py`: dialog «Guida» (F1) con le istruzioni d'uso.
+- Cambio lingua senza riavvio: l'interfaccia viene ricostruita nella
+  lingua selezionata.
+- Suite di test pytest in `tests/` (componenti non-GUI: helper, Repo,
+  grafo dei branch, gestore lingua, versioni).
+- Screenshot dell'applicazione in `docs/screenshot.png` e nel README;
+  struttura del progetto in `docs/STRUCT.md`.
 - Gestione stash con anteprima diff: crea, applica, pop, elimina.
 - Banner di stato per merge/rebase/cherry-pick/revert in corso con
   Continua/Interrompi.

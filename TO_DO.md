@@ -6,14 +6,9 @@ Nessun compito in corso.
 
 ## Pianificato
 
-- [ ] Suite di test pytest in `tests/` (livello Git/API, senza GUI)
-- [ ] `logger.py` con rotazione in `logs/` e `view_log.py` per consultarli
-- [ ] `help.py`: dialog «Guida» nel menu Info
-- [ ] Cambio lingua senza riavvio (retranslate dei widget)
-- [ ] Screenshot dell'applicazione nel README
-- [ ] Commenti e assegnatari sulle issue Gitea
-- [ ] Supporto a Git LFS
-- [ ] Signature dei commit (GPG/SSH)
+- [ ] Reazioni e mention nei commenti delle issue
+- [ ] Diff tra due commit arbitrari (Ctrl+clic)
+- [ ] Integrazione CI/CD (Actions) nel tab dedicato
 
 ## Fatto
 
@@ -45,3 +40,11 @@ Nessun compito in corso.
 - [x] Gestione submodule (`Repository → Submodule…`)
 - [x] Login OAuth2 dalle Opzioni (authorization code, redirect localhost)
 - [x] Controllo aggiornamenti da GitHub releases (`update.py`, menu Info)
+- [x] Suite di test pytest in `tests/` (helper, Repo, grafo, lang, update)
+- [x] `logger.py` con rotazione in `logs/` e `view_log.py` (Info → Visualizza log)
+- [x] `help.py`: dialog «Guida» nel menu Info (F1)
+- [x] Cambio lingua senza riavvio (rebuild dell'interfaccia)
+- [x] Screenshot dell'applicazione nel README (`docs/screenshot.png`)
+- [x] Issue Gitea: commenti e assegnatari
+- [x] Supporto a Git LFS (`Repository → Git LFS…`)
+- [x] Signature dei commit (GPG/SSH) dalle Opzioni

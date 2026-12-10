@@ -36,10 +36,13 @@ from PySide6.QtWidgets import (
     QStackedWidget, QStyledItemDelegate, QTabWidget, QToolBar, QToolButton,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QSizePolicy)
 
+import logger
 import update
 from about import AboutDialog
+from help import HelpDialog
 from lang.language_manager import LanguageManager
 from sponsor import SponsorDialog
+from view_log import LogViewerDialog
 
 try:
     import keyring  # type: ignore
@@ -100,6 +103,7 @@ def set_token(tok: str):
 
 
 lang_mgr = LanguageManager(cfg("language", "it"))
+log = logger.setup_logging()
 
 
 def tr(text: str) -> str:
@@ -143,7 +147,9 @@ def run_git(args, cwd=None, network=False, check=True, input=None):
     out = p.stdout.decode("utf-8", "replace")
     err = p.stderr.decode("utf-8", "replace")
     if check and p.returncode != 0:
-        raise GitError((err or out).strip() or f"git {args[0]} non riuscito")
+        msg = (err or out).strip() or f"git {args[0]} non riuscito"
+        log.warning("git %s fallito (%d): %s", " ".join(args), p.returncode, msg)
+        raise GitError(msg)
     return p.returncode, out, err
 
 
@@ -348,8 +354,10 @@ def api(method, path, data=None, params=None, server=None, token=None, insecure=
             msg = json.loads(msg).get("message", msg)
         except Exception:
             pass
+        log.warning("API %s %s -> HTTP %d: %s", method, path, e.code, msg)
         raise ApiError(f"HTTP {e.code}: {msg}")
     except urllib.error.URLError as e:
+        log.warning("API %s %s -> %s", method, path, e.reason)
         raise ApiError(str(e.reason))
 
 
@@ -665,6 +673,13 @@ class SettingsDialog(QDialog):
         form.addRow(tr("Branch predefinito:"), self.branch)
         form.addRow(tr("Strategia pull:"), self.pull)
         form.addRow(tr("Editor esterno:"), self.editor)
+        self.sign = QCheckBox(tr("Firma i commit (GPG/SSH)"))
+        self.sign.setChecked(cfg("sign_commits", False))
+        self.sign_key = QLineEdit(cfg("signing_key", ""))
+        self.sign_key.setPlaceholderText(
+            tr("ID chiave GPG o percorso chiave SSH (vuoto = predefinita)"))
+        form.addRow("", self.sign)
+        form.addRow(tr("Chiave di firma:"), self.sign_key)
         form.addRow(tr("Lingua:"), self.lang)
         lay.addLayout(form)
         hint = QLabel(tr('Crea un token in Gitea: <i>Impostazioni → Applicazioni → Genera token</i> '
@@ -794,6 +809,8 @@ class SettingsDialog(QDialog):
         set_cfg("default_branch", self.branch.text().strip() or "main")
         set_cfg("editor", self.editor.text().strip())
         set_cfg("pull", self.pull.currentData())
+        set_cfg("sign_commits", self.sign.isChecked())
+        set_cfg("signing_key", self.sign_key.text().strip())
         new_lang = self.lang.currentData()
         set_cfg("language", new_lang)
         for k, v in (("user.name", self.name.text().strip()), ("user.email", self.email.text().strip())):
@@ -801,9 +818,7 @@ class SettingsDialog(QDialog):
                 run_git(["config", "--global", k, v], check=False)
         if new_lang != lang_mgr.language:
             lang_mgr.set_language(new_lang)
-            QMessageBox.information(
-                self, APP,
-                tr("Riavvia l'applicazione per applicare la nuova lingua."))
+            self.main.retranslate()
         self.accept()
 
 
@@ -1312,6 +1327,88 @@ class SubmodulesDialog(QDialog):
             self._run(["submodule", "deinit", "-f", p])
 
 
+class LfsDialog(QDialog):
+    """Gestione di Git LFS per il repository corrente."""
+
+    def __init__(self, parent, repo):
+        super().__init__(parent)
+        self.repo = repo
+        self.setWindowTitle("Git LFS")
+        self.resize(720, 460)
+        lay = QVBoxLayout(self)
+        self.lfs_ok = repo.ok("lfs", "version")
+        if not self.lfs_ok:
+            info = QLabel(tr("Git LFS non è installato. Installalo e riavvia l'app."))
+            info.setWordWrap(True)
+            lay.addWidget(info)
+        self.patterns = QListWidget()
+        self.patterns.setMaximumHeight(120)
+        self.files_lw = QListWidget()
+        lay.addWidget(QLabel(tr("Pattern tracciati (.gitattributes):")))
+        lay.addWidget(self.patterns)
+        lay.addWidget(QLabel(tr("File LFS:")))
+        lay.addWidget(self.files_lw, 1)
+        row = QHBoxLayout()
+        for text, fn in ((tr("Inizializza LFS"), self.install),
+                         (tr("Traccia pattern…"), self.track),
+                         (tr("Pull LFS"), self.pull),
+                         (tr("Ambiente"), self.env)):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            b.setEnabled(self.lfs_ok)
+            row.addWidget(b)
+        row.addStretch()
+        c = QPushButton(tr("Chiudi"))
+        c.clicked.connect(self.accept)
+        row.addWidget(c)
+        lay.addLayout(row)
+        if self.lfs_ok:
+            self.load()
+
+    def load(self):
+        self.patterns.clear()
+        gitattr = os.path.join(self.repo.path, ".gitattributes")
+        try:
+            lines = open(gitattr, encoding="utf-8").read().splitlines()
+        except OSError:
+            lines = []
+        pats = [l.split()[0] for l in lines if "filter=lfs" in l]
+        for p in pats:
+            self.patterns.addItem(QListWidgetItem(p))
+        if not pats:
+            self.patterns.addItem(QListWidgetItem(tr("(nessun pattern)")))
+        self.files_lw.clear()
+        out = self.repo.o("lfs", "ls-files", "--long", check=False)
+        if out.strip():
+            for line in out.splitlines():
+                self.files_lw.addItem(QListWidgetItem(line))
+        else:
+            self.files_lw.addItem(QListWidgetItem(tr("(nessun file LFS)")))
+
+    def _run(self, args):
+        try:
+            self.repo.g(*args)
+        except GitError as e:
+            QMessageBox.warning(self, APP, str(e))
+        self.load()
+
+    def install(self):
+        self._run(["lfs", "install", "--local"])
+
+    def track(self):
+        pat, ok = QInputDialog.getText(self, tr("Traccia pattern"),
+                                       tr("Pattern da tracciare (es. *.psd):"))
+        if ok and pat.strip():
+            self._run(["lfs", "track", pat.strip()])
+
+    def pull(self):
+        self._run(["lfs", "pull"])
+
+    def env(self):
+        out = self.repo.o("lfs", "env", check=False)
+        QMessageBox.information(self, tr("Ambiente Git LFS"), out or "—")
+
+
 class IssueDialog(QDialog):
     """Dialog di creazione di una nuova issue Gitea."""
 
@@ -1490,12 +1587,13 @@ class MainWindow(QMainWindow):
         self.tabs.currentChanged.connect(self.on_tab)
         self.stack.addWidget(self.tabs)
 
-        # status bar
-        self.progress = QProgressBar()
-        self.progress.setRange(0, 0)
-        self.progress.setMaximumWidth(160)
-        self.progress.hide()
-        self.statusBar().addPermanentWidget(self.progress)
+        # status bar (una sola volta: il widget sopravvive al retranslate)
+        if getattr(self, "progress", None) is None:
+            self.progress = QProgressBar()
+            self.progress.setRange(0, 0)
+            self.progress.setMaximumWidth(160)
+            self.progress.hide()
+            self.statusBar().addPermanentWidget(self.progress)
 
     def _welcome_page(self):
         w = QWidget()
@@ -1686,6 +1784,8 @@ class MainWindow(QMainWindow):
         for text, fn in ((tr("Aggiorna"), self.load_issues),
                          (tr("Nuova issue…"), self.new_issue),
                          (tr("Apri nel browser"), self.issue_open),
+                         (tr("Commenta…"), self.issue_comment),
+                         (tr("Assegna…"), self.issue_assign),
                          (tr("Chiudi/Riapri"), self.issue_toggle)):
             b = QPushButton(text)
             b.clicked.connect(fn)
@@ -1694,7 +1794,8 @@ class MainWindow(QMainWindow):
         sp = QSplitter(Qt.Orientation.Vertical)
         self.issue_tree = QTreeWidget()
         self.issue_tree.setHeaderLabels(
-            ["#", tr("Titolo"), tr("Autore"), tr("Stato"), tr("Etichette"), tr("Creata")])
+            ["#", tr("Titolo"), tr("Autore"), tr("Stato"), tr("Etichette"),
+             tr("Assegnati"), tr("Creata")])
         self.issue_tree.setRootIsDecorated(False)
         self.issue_tree.setColumnWidth(1, 380)
         self.issue_tree.currentItemChanged.connect(self.issue_selected)
@@ -1741,6 +1842,7 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         act(m, tr("Stash…"), self.open_stash)
         act(m, tr("Submodule…"), self.open_submodules)
+        act(m, "Git LFS…", self.open_lfs)
         act(m, tr("Scarta tutte le modifiche…"), self.discard_all)
         m.addSeparator()
         act(m, tr("Mostra in Esplora risorse"), self.open_explorer, "Ctrl+Shift+F")
@@ -1756,6 +1858,8 @@ class MainWindow(QMainWindow):
         act(m, tr("Unisci in questo branch…"), self.merge_dialog, "Ctrl+Shift+M")
         act(m, tr("Crea pull request…"), self.new_pr, "Ctrl+R")
         m = mb.addMenu("&Info")
+        act(m, tr("Guida"), self.open_help, "F1")
+        act(m, tr("Visualizza log"), self.open_log)
         act(m, tr("Controlla aggiornamenti"), self.check_updates)
         m.addSeparator()
         act(m, tr("Informazioni"), self.open_about)
@@ -1791,6 +1895,7 @@ class MainWindow(QMainWindow):
         self.sync_btn.setEnabled(True)
 
     def error(self, text, title=tr("Errore")):
+        log.error("%s", text)
         QMessageBox.critical(self, title, text)
 
     def need_server(self, silent=False):
@@ -1938,6 +2043,7 @@ class MainWindow(QMainWindow):
                 self.remove_repo(path)
             return
         self.repo = Repo(path)
+        log.info("Repository aperto: %s", path)
         set_cfg("last_repo", path)
         self._sig = None
         self.unchecked.clear()
@@ -2221,6 +2327,10 @@ class MainWindow(QMainWindow):
                 if paths:
                     r.g("add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul", input="\0".join(paths))
             args = ["commit", "-m", msg] + (["--amend"] if self.amend.isChecked() else [])
+            if cfg("sign_commits", False):
+                args = ["-c", "commit.gpgsign=true"] + (
+                    ["-c", f"user.signingkey={cfg('signing_key')}"]
+                    if cfg("signing_key", "") else []) + args
             r.g(*args)
         except GitError as e:
             self.error(str(e) + tr("\n\nSe l'errore riguarda l'identità, imposta nome ed email in File > Opzioni."))
@@ -2570,9 +2680,21 @@ class MainWindow(QMainWindow):
             return
         c = cur.data(0, UR)
         r = self.repo
-        self.commit_info.setPlainText(
-            f"commit {c['hash']}\n" + r.o("show", "-s", "--date=format:%d/%m/%Y %H:%M",
-                                         "--format=" + tr("Autore: %an <%ae>%nData:   %ad%n%n%B"), c["hash"], check=False))
+        info = (f"commit {c['hash']}\n" +
+                r.o("show", "-s", "--date=format:%d/%m/%Y %H:%M",
+                    "--format=" + tr("Autore: %an <%ae>%nData:   %ad%n%n%B"),
+                    c["hash"], check=False))
+        sig = r.o("log", "-1", "--format=%G?%x1f%GS", c["hash"], check=False).strip()
+        code, _, signer = sig.partition("\x1f")
+        if code and code != "N":
+            labels = {"G": tr("valida"), "B": tr("non valida"),
+                      "U": tr("valida (validità sconosciuta)"),
+                      "X": tr("scaduta"), "Y": tr("chiave scaduta"),
+                      "R": tr("chiave revocata"), "E": tr("non verificabile")}
+            info += "\n" + tr("Firma: {s}{signer}").format(
+                s=labels.get(code, code),
+                signer=f" — {signer}" if signer else "")
+        self.commit_info.setPlainText(info)
         all_it = QListWidgetItem(tr("(tutti i file)"))
         all_it.setData(UR, None)
         self.commit_files.addItem(all_it)
@@ -2798,16 +2920,40 @@ class MainWindow(QMainWindow):
         self.issue_tree.clear()
         for i in issues:
             labels = ", ".join(l["name"] for l in i.get("labels") or [])
+            ass = ", ".join(a["login"] for a in i.get("assignees") or [])
             it = QTreeWidgetItem([str(i["number"]), i["title"], i["user"]["login"],
-                                  i.get("state", ""), labels,
+                                  i.get("state", ""), labels, ass,
                                   (i.get("created_at") or "")[:10]])
             it.setData(0, UR, i)
             self.issue_tree.addTopLevelItem(it)
         self.issue_info.setText(tr("{n} issue").format(n=len(issues)))
 
     def issue_selected(self, cur, _):
-        self.issue_body.setPlainText(
-            (cur.data(0, UR).get("body") or tr("(nessuna descrizione)")) if cur else "")
+        if not cur:
+            self.issue_body.setPlainText("")
+            return
+        i = cur.data(0, UR)
+        s = self.slug()
+        self.issue_body.setPlainText(i.get("body") or tr("(nessuna descrizione)"))
+        if not s:
+            return
+        num = i["number"]
+
+        def merge(comments):
+            """Accoda i commenti sotto il corpo dell'issue."""
+            # ignora se nel frattempo è cambiata la selezione
+            sel = self.issue_tree.currentItem()
+            if not sel or sel.data(0, UR).get("number") != num:
+                return
+            txt = self.issue_body.toPlainText()
+            for c in comments or []:
+                when = (c.get("created_at") or "")[:10]
+                txt += (f"\n\n──── {c['user']['login']} · {when} ────\n"
+                        + (c.get("body") or ""))
+            self.issue_body.setPlainText(txt)
+
+        self.run_async(lambda: api_paged(f"/repos/{s[0]}/{s[1]}/issues/{num}/comments"),
+                       merge, block=False)
 
     def cur_issue(self):
         it = self.issue_tree.currentItem()
@@ -2820,6 +2966,39 @@ class MainWindow(QMainWindow):
         i = self.cur_issue()
         if i:
             QDesktopServices.openUrl(QUrl(i["html_url"]))
+
+    def issue_comment(self):
+        i = self.cur_issue()
+        s = self.slug()
+        if not i or not s:
+            return
+        body, ok = QInputDialog.getMultiLineText(
+            self, tr("Nuovo commento"), tr("Testo del commento:"))
+        if not ok or not body.strip():
+            return
+        self.run_async(
+            lambda: api("POST", f"/repos/{s[0]}/{s[1]}/issues/{i['number']}/comments",
+                        {"body": body}),
+            lambda _: self.issue_selected(self.issue_tree.currentItem(), None),
+            msg=tr("Invio commento…"))
+
+    def issue_assign(self):
+        i = self.cur_issue()
+        s = self.slug()
+        if not i or not s:
+            return
+        cur = ", ".join(a["login"] for a in i.get("assignees") or [])
+        users, ok = QInputDialog.getText(
+            self, tr("Assegna issue"),
+            tr("Login degli assegnatari (virgola, vuoto = nessuno):"),
+            text=cur)
+        if not ok:
+            return
+        assignees = [u.strip() for u in users.split(",") if u.strip()]
+        self.run_async(
+            lambda: api("PATCH", f"/repos/{s[0]}/{s[1]}/issues/{i['number']}",
+                        {"assignees": assignees}),
+            lambda _: self.load_issues(), msg=tr("Aggiornamento issue…"))
 
     def issue_toggle(self):
         i = self.cur_issue()
@@ -2856,6 +3035,39 @@ class MainWindow(QMainWindow):
         """Open the Sponsor dialog."""
         SponsorDialog(self, lang_mgr)
 
+    def open_help(self):
+        """Open the Help dialog (F1)."""
+        HelpDialog(self, lang_mgr)
+
+    def open_log(self):
+        """Open the application log viewer."""
+        LogViewerDialog(self, lang_mgr).exec()
+
+    def retranslate(self):
+        """Ricostruisce l'interfaccia nella lingua corrente (senza riavvio).
+
+        Ricrea barra dei menu, dock repository, toolbar e widget centrale;
+        lo stato del repository aperto viene ripristinato.
+        """
+        self.menuBar().clear()
+        self._build_menu()
+        for d in self.findChildren(QDockWidget):
+            self.removeDockWidget(d)
+            d.deleteLater()
+        for tb in self.findChildren(QToolBar):
+            self.removeToolBar(tb)
+            tb.deleteLater()
+        cw = self.centralWidget()
+        if cw is not None:
+            self.takeCentralWidget()
+            cw.deleteLater()
+        self._build_ui()
+        self.load_repos()
+        if self.repo:
+            self.stack.setCurrentIndex(1)
+            self.refresh(True)
+            self.update_header()
+
     def check_updates(self):
         """Check GitHub for a newer release (Info menu).
 
@@ -2877,6 +3089,11 @@ class MainWindow(QMainWindow):
     def open_submodules(self):
         if self.repo:
             SubmodulesDialog(self, self.repo).exec()
+            self.refresh(True)
+
+    def open_lfs(self):
+        if self.repo:
+            LfsDialog(self, self.repo).exec()
             self.refresh(True)
 
     def repo_settings(self):
@@ -2916,6 +3133,8 @@ def main():
     if os.name == "nt":
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Tuxxle.GiteaDesktop")
+    from version import __version__
+    log.info("Avvio %s v%s", APP, __version__)
     w = MainWindow()
     w.show()
     if not cfg("server", ""):

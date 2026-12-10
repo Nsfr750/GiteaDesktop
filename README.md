@@ -9,7 +9,9 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://paypal.me/3dmega)
 
-> **Note:** the UI is available in **Italian** and **English** — switch in *File → Opzioni → Lingua* (restart required). Dark theme only.
+> **Note:** the UI is available in **Italian** and **English** — switch in *File → Opzioni → Lingua* (applied immediately). Dark theme only.
+
+![Gitea Desktop — Changes tab](docs/screenshot.png)
 
 ## ✨ Features
 
@@ -54,12 +56,13 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 
 ### 🐛 Issues (Gitea API)
 
-- List open/closed/all issues with labels, author and creation date
-- Create issues, open in browser, close/reopen
+- List open/closed/all issues with labels, author, assignees and creation date
+- Create issues, open in browser, **comment**, **assign**, close/reopen
 
-### 📂 Submodules
+### 📂 Submodules & LFS
 
 - Submodule manager (`Repository → Submodules…`): status list, add, recursive update, sync, open folder, deinitialize
+- Git LFS manager (`Repository → Git LFS…`): tracked patterns, LFS file list, init, track, pull, env info
 
 ### 🗃️ Stash
 
@@ -79,7 +82,10 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 - Token stored in the system keyring (Windows Credential Manager) when `keyring` is installed
 - Option to ignore SSL errors (self-signed certificates)
 - Global Git author name/email, default branch, external editor command
-- Dark theme; UI language selectable between Italian and English
+- **Commit signing** — GPG/SSH via `commit.gpgsign`, optional signing key
+- Dark theme; UI language selectable between Italian and English, applied without restart
+- Rotating application log (`logs/gitea_desktop.log`) with built-in viewer (`Info → View log`)
+- Help dialog (`F1`) with usage instructions
 - **Update check** — compares the installed version with the latest GitHub release (`Info → Check for updates`)
 - **Info menu** with About and Sponsor dialogs
 
@@ -104,6 +110,7 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 | `Ctrl+Shift+F` | Show in Explorer |
 | ``Ctrl+` `` | Open terminal |
 | `Ctrl+Shift+A` | Open in external editor |
+| `F1` | Help |
 
 ## 🚀 Getting Started
 
@@ -135,12 +142,14 @@ python main.py
 ## 📁 Project Structure
 
 - `main.py` — application (Git layer, Gitea API client, workers, dialogs, main window)
-- `about.py` / `sponsor.py` — Info menu dialogs (About, Sponsor with Monero QR)
+- `about.py` / `sponsor.py` / `help.py` — Info menu dialogs (About, Sponsor with Monero QR, Help)
 - `update.py` — update checker against GitHub releases
+- `logger.py` / `view_log.py` — rotating log (`logs/`) and its viewer
 - `version.py` — version information (Semantic Versioning)
 - `lang/` — language system (`language_manager.py`, `translations.py`)
 - `assets/` — application icons (`gitea.png`, `gitea.ico`)
-- `docs/` — documentation (`STRUCT.md`)
+- `docs/` — documentation (`STRUCT.md`, `screenshot.png`)
+- `tests/` — pytest suite (non-GUI components)
 - `INST/` — build scripts (`compile.py` Nuitka build, `clean_pycache.py`)
 
 ## 🔧 Building from Source
