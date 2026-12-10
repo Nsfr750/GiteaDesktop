@@ -182,13 +182,19 @@ To create a standalone executable with **Nuitka**:
 
 ```bash
 pip install -r INST/requirements-build.txt
-python INST/compile.py              # one-file executable → dist/GiteaDesktop.exe
-python INST/compile.py --standalone # folder distribution
+python INST/compile.py              # folder build → dist/GiteaDesktop/ + zip (recommended)
+python INST/compile.py --onefile    # single exe — AV heuristics may flag it
 python INST/compile.py --linux      # Linux binary via Docker
 python INST/compile.py --sign       # build + Authenticode signature
+python INST/compile.py --installer  # build + NSIS setup (dist/…-Setup.exe)
 ```
 
-The executable will be in the `dist` directory.
+The default build produces `dist/GiteaDesktop/` (standalone folder) and
+`dist/GiteaDesktop-<version>-win64.zip`. The folder build is preferred:
+single-file executables embed a self-extracting bootstrap that antivirus
+heuristics often flag (e.g. `Generic.PyInject`). On Windows the build
+uses MSVC when available — its output is flagged less than MinGW — and
+signing the binaries (`--sign`) reduces the false-positive rate further.
 
 ### Signing the executable
 

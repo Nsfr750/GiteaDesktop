@@ -36,7 +36,8 @@ GiteaDesktop/
 │   └── gitea_desktop.log   # Log applicativo (rotazione automatica)
 │
 ├── INST/                   # Installazione e compilazione
-│   ├── compile.py          # Compilazione standalone con Nuitka
+│   ├── compile.py          # Compilazione standalone con Nuitka (+ --sign, --installer)
+│   ├── installer.nsi       # Installer NSIS da dist\main.dist\ → Setup.exe
 │   ├── sign.py             # Firma Authenticode dell'eseguibile (signtool)
 │   ├── sign.md             # Istruzioni per la firma dell'eseguibile
 │   ├── clean_pycache.py    # Pulizia delle cartelle __pycache__

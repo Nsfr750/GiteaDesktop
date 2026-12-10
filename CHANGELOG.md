@@ -34,7 +34,18 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
   `git merge-tree --write-tree` (git ≥ 2.38) che elenca i file in
   conflitto nella conferma (`Repo.merge_conflicts`).
 
-## [1.0.0] - 2026-12-10
+### Modificato
+
+- `INST/compile.py`: la build predefinita è ora la distribuzione a
+  cartella (`--standalone`) con zip `GiteaDesktop-<ver>-win64.zip`,
+  perché il bootstrap del single-file (`--onefile`, ancora disponibile)
+  viene segnalato dalle euristiche antivirus (es. `Generic.PyInject`);
+  su Windows la build preferisce il toolchain MSVC (`--msvc=latest`,
+  falsi positivi inferiori rispetto a MinGW) e usa `--deployment`.
+- `update.py`: il controllo aggiornamenti interroga anche il server
+  Gitea configurato (`/api/v1/repos/Nsfr750/GiteaDesktop/releases`)
+  oltre a GitHub; la versione più recente trovata vince e il messaggio
+  indica la fonte.
 
 ### Aggiunto
 
