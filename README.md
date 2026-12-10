@@ -103,8 +103,7 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 ### Installation
 
 ```bash
-pip install PySide6
-pip install keyring   # optional: store the token in the OS credential manager
+python -m pip install -r requirements.txt
 ```
 
 ### Run
@@ -127,14 +126,17 @@ python main.py
 - `version.py` — version information (Semantic Versioning)
 - `lang/` — language system (`language_manager.py`, `translations.py`)
 - `assets/` — application icons (`gitea.png`, `gitea.ico`)
+- `INST/` — build scripts (`compile.py` Nuitka build, `clean_pycache.py`)
 
 ## 🔧 Building from Source
 
-To create a standalone executable with PyInstaller:
+To create a standalone executable with **Nuitka**:
 
 ```bash
-pip install pyinstaller
-pyinstaller --onefile --windowed --name GiteaDesktop --icon=assets/gitea.ico main.py
+pip install -r INST/requirements-build.txt
+python INST/compile.py              # one-file executable → dist/GiteaDesktop.exe
+python INST/compile.py --standalone # folder distribution
+python INST/compile.py --linux      # Linux binary via Docker
 ```
 
 The executable will be in the `dist` directory.
