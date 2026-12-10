@@ -25,8 +25,9 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 
 - File list with colored status badges (modified, added, deleted, renamed, conflicted)
 - Side-by-side diff viewer with syntax highlighting and "ignore whitespace" toggle
-- Selective staging via per-file checkboxes
-- Commit with summary + description, **amend** last commit, **undo** last commit (soft reset)
+- Selective staging via per-file checkboxes **and per-hunk staging** — pick individual diff hunks to stage (`git apply --cached`)
+- **Image diff preview** — before/after view for changed images
+- Commit with summary + description, **co-authors** (`Co-authored-by:` trailers), **amend** last commit, **undo** last commit (soft reset)
 - Discard changes per file or globally, add files/extensions to `.gitignore` from context menu
 - Guided conflict resolution: use *ours*, use *theirs*, or mark as resolved
 
@@ -39,7 +40,8 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 ### 📜 History
 
 - Commit log for current branch or all branches, with search filter
-- Per-commit file list and diff preview, merge-aware (`--first-parent -m`)
+- **Branch graph** in the first column — colored lanes, nodes and merge edges
+- Per-commit file list and diff preview, merge-aware (`--first-parent -m`), with image preview
 - Context menu: copy SHA, create branch/tag, detached checkout, revert, cherry-pick, reset (soft/mixed/hard), open commit on Gitea
 
 ### 🔀 Pull Requests (Gitea API)
@@ -49,6 +51,15 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 - Checkout a PR locally (`pull/N/head` → `pr-N` branch)
 - Merge with `merge`, `rebase`, `rebase-merge` or `squash`; close PRs
 - Open any PR or the repo in the browser
+
+### 🐛 Issues (Gitea API)
+
+- List open/closed/all issues with labels, author and creation date
+- Create issues, open in browser, close/reopen
+
+### 📂 Submodules
+
+- Submodule manager (`Repository → Submodules…`): status list, add, recursive update, sync, open folder, deinitialize
 
 ### 🗃️ Stash
 
@@ -64,10 +75,12 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 ### ⚙️ Settings
 
 - Gitea server URL + access token, with **Test connection** and quick link to the token page
+- **OAuth login** — authorization-code flow against `/login/oauth` with a localhost redirect (register an OAuth app in Gitea with redirect `http://127.0.0.1:8765/callback`)
 - Token stored in the system keyring (Windows Credential Manager) when `keyring` is installed
 - Option to ignore SSL errors (self-signed certificates)
 - Global Git author name/email, default branch, external editor command
 - Dark theme; UI language selectable between Italian and English
+- **Update check** — compares the installed version with the latest GitHub release (`Info → Check for updates`)
 - **Info menu** with About and Sponsor dialogs
 
 ## ⌨️ Keyboard Shortcuts
@@ -79,7 +92,7 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 | `Ctrl+Shift+O` | Clone repository |
 | `Ctrl+,` | Options |
 | `Ctrl+Q` | Quit |
-| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Changes / History / Pull requests tab |
+| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` / `Ctrl+4` | Changes / History / Pull requests / Issues tab |
 | `F5` | Refresh |
 | `Ctrl+Shift+T` | Fetch |
 | `Ctrl+Shift+P` | Pull |
@@ -123,9 +136,11 @@ python main.py
 
 - `main.py` — application (Git layer, Gitea API client, workers, dialogs, main window)
 - `about.py` / `sponsor.py` — Info menu dialogs (About, Sponsor with Monero QR)
+- `update.py` — update checker against GitHub releases
 - `version.py` — version information (Semantic Versioning)
 - `lang/` — language system (`language_manager.py`, `translations.py`)
 - `assets/` — application icons (`gitea.png`, `gitea.ico`)
+- `docs/` — documentation (`STRUCT.md`)
 - `INST/` — build scripts (`compile.py` Nuitka build, `clean_pycache.py`)
 
 ## 🔧 Building from Source

@@ -29,6 +29,24 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
 - Scheda «Pull request» (API Gitea): elenco aperte/chiuse/tutte,
   creazione, checkout locale (`pull/N/head`), merge
   (merge/rebase/rebase-merge/squash) e chiusura.
+- Scheda «Issue» (API Gitea): elenco aperte/chiuse/tutte con etichette,
+  creazione, apertura nel browser e chiusura/riapertura.
+- Staging per hunk: dal menu contestuale del file è possibile mettere
+  in stage solo i blocchi di diff selezionati (`git apply --cached`).
+- Anteprima affiancata delle immagini modificate (prima/dopo) sia nella
+  scheda Modifiche sia nella Cronologia.
+- Grafo dei branch nella colonna iniziale della Cronologia con corsie
+  colorate, nodi e archi di merge.
+- Co-autori: campo dedicato nel box commit che aggiunge i trailer
+  `Co-authored-by:` (ripristinati anche da amend e annulla commit).
+- Gestione dei submodule (`Repository → Submodule…`): elenco con stato,
+  aggiunta, aggiornamento ricorsivo, sync, apertura cartella e
+  deinizializzazione.
+- Login OAuth2 dalle Opzioni: flusso authorization code con redirect su
+  `http://127.0.0.1:8765/callback` e scambio del token via API Gitea.
+- Controllo aggiornamenti (`update.py`, voce «Controlla aggiornamenti»
+  nel menu Info): confronta la release più recente su GitHub con la
+  versione installata e propone di aprire la pagina delle release.
 - Gestione stash con anteprima diff: crea, applica, pop, elimina.
 - Banner di stato per merge/rebase/cherry-pick/revert in corso con
   Continua/Interrompi.

@@ -11,8 +11,8 @@ Nessun compito in corso.
 - [ ] `help.py`: dialog «Guida» nel menu Info
 - [ ] Cambio lingua senza riavvio (retranslate dei widget)
 - [ ] Screenshot dell'applicazione nel README
-- [ ] Gestione delle issue Gitea dalla scheda dedicata
-- [ ] Supporto a submodule e Git LFS
+- [ ] Commenti e assegnatari sulle issue Gitea
+- [ ] Supporto a Git LFS
 - [ ] Signature dei commit (GPG/SSH)
 
 ## Fatto
@@ -37,3 +37,11 @@ Nessun compito in corso.
 - [x] Gestione stash con anteprima diff
 - [x] Sync intelligente (fetch/pull/push/pubblica) con conteggio ahead-behind
 - [x] Token nel Credential Manager via `keyring` (fallback QSettings)
+- [x] Scheda «Issue»: elenco, creazione, chiusura/riapertura, apri nel browser
+- [x] Staging per hunk dal menu contestuale del file (`git apply --cached`)
+- [x] Anteprima immagini nei diff (prima/dopo) in Modifiche e Cronologia
+- [x] Grafo dei branch nella Cronologia con corsie colorate
+- [x] Co-autori con trailer `Co-authored-by:` nel box commit
+- [x] Gestione submodule (`Repository → Submodule…`)
+- [x] Login OAuth2 dalle Opzioni (authorization code, redirect localhost)
+- [x] Controllo aggiornamenti da GitHub releases (`update.py`, menu Info)

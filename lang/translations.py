@@ -31,6 +31,14 @@ TRANSLATIONS = {
             "Monero:\n47Jc6MC47WJVFhiQFYwHyBNQP5BEsjUPG6tc8R37FwcTY8K5Y3L"
             "vFzveSXoGiaDQSxDrnCUBJ5WBj6Fgmsfix8VPD4w3gXF"
         ),
+        "update_title": "Aggiornamenti",
+        "update_no_release": "Nessuna release trovata su GitHub.",
+        "update_available": (
+            "È disponibile la versione {version} "
+            "(installata: {current}).\nAprire la pagina delle release?"
+        ),
+        "update_latest": "Gitea Desktop è aggiornato (versione {version}).",
+        "update_error": "Impossibile verificare gli aggiornamenti: {error}",
     },
     "en": {
         # Named keys for standalone modules
@@ -53,6 +61,14 @@ TRANSLATIONS = {
             "Monero:\n47Jc6MC47WJVFhiQFYwHyBNQP5BEsjUPG6tc8R37FwcTY8K5Y3L"
             "vFzveSXoGiaDQSxDrnCUBJ5WBj6Fgmsfix8VPD4w3gXF"
         ),
+        "update_title": "Updates",
+        "update_no_release": "No release found on GitHub.",
+        "update_available": (
+            "Version {version} is available "
+            "(installed: {current}).\nOpen the releases page?"
+        ),
+        "update_latest": "Gitea Desktop is up to date (version {version}).",
+        "update_error": "Unable to check for updates: {error}",
         # --- Errors / generic -------------------------------------------
         "Git non trovato. Installa Git for Windows e riavvia l'app.":
             "Git not found. Install Git for Windows and restart the app.",
@@ -364,5 +380,61 @@ TRANSLATIONS = {
         "Unisci in questo branch…": "Merge into this branch…",
         "Crea pull request…": "Create pull request…",
         "Informazioni": "About",
+        "Controlla aggiornamenti": "Check for updates",
+        "Controllo aggiornamenti…": "Checking for updates…",
+        # --- Hunks / images / graph / issues / submodules / OAuth ------------
+        "Stage hunk — {path}": "Stage hunks — {path}",
+        "{n} hunk da mettere in stage": "{n} hunks to stage",
+        "Hunk {n}": "Hunk {n}",
+        "Seleziona tutti": "Select all",
+        "Deseleziona tutti": "Deselect all",
+        "Stage hunk selezionati": "Stage selected hunks",
+        "Seleziona almeno un hunk.": "Select at least one hunk.",
+        "Stage hunk…": "Stage hunks…",
+        "Prima": "Before",
+        "Dopo": "After",
+        "(nessuna immagine)": "(no image)",
+        "(formato non supportato)": "(unsupported format)",
+        "Grafo": "Graph",
+        "Issue": "Issues",
+        "Etichette": "Labels",
+        "Nuova issue": "New issue",
+        "Nuova issue…": "New issue…",
+        "Crea issue": "Create issue",
+        "Chiudi/Riapri": "Close/Reopen",
+        "Seleziona una issue.": "Select an issue.",
+        "{n} issue": "{n} issues",
+        "Aggiornamento issue…": "Updating issue…",
+        "Creazione issue…": "Creating issue…",
+        "Submodule": "Submodules",
+        "Submodule…": "Submodules…",
+        "Aggiorna tutti": "Update all",
+        "Aggiungi…": "Add…",
+        "Sincronizza": "Sync",
+        "Apri cartella": "Open folder",
+        "Deinizializza": "Deinitialize",
+        "(nessun submodule)": "(no submodules)",
+        "Aggiungi submodule": "Add submodule",
+        "URL del repository:": "Repository URL:",
+        "Percorso locale (vuoto = nome del repo):":
+            "Local path (empty = repo name):",
+        "Deinizializzare il submodule '{p}'?":
+            "Deinitialize submodule '{p}'?",
+        "Co-autori: Nome <email>, separati da virgola":
+            "Co-authors: Name <email>, comma separated",
+        "Accedi con OAuth": "Sign in with OAuth",
+        "OAuth client ID:": "OAuth client ID:",
+        "Client ID dell'app OAuth (opzionale)":
+            "OAuth app client ID (optional)",
+        "Attesa login nel browser…": "Waiting for browser login…",
+        "Porta 8765 occupata: {e}": "Port 8765 in use: {e}",
+        "Timeout login OAuth": "OAuth login timed out",
+        "✔ Token OAuth ottenuto": "✔ OAuth token obtained",
+        ("Configura URL server e OAuth client ID per il login OAuth.\n"
+         "Registra un'app OAuth in Gitea con redirect "
+         "http://127.0.0.1:8765/callback"):
+            ("Configure the server URL and OAuth client ID for OAuth login.\n"
+             "Register an OAuth app in Gitea with redirect "
+             "http://127.0.0.1:8765/callback"),
     },
 }

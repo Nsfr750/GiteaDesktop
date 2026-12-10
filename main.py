@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QStackedWidget, QStyledItemDelegate, QTabWidget, QToolBar, QToolButton,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QSizePolicy)
 
+import update
 from about import AboutDialog
 from lang.language_manager import LanguageManager
 from sponsor import SponsorDialog
@@ -196,6 +197,9 @@ class Repo:
 
     def o(self, *a, **k):
         return self.g(*a, **k)[1]
+
+    def g_raw(self, *a):
+        return run_git_raw(list(a), self.path)
 
     def ok(self, *a):
         return self.g(*a, check=False)[0] == 0
@@ -486,6 +490,97 @@ class DiffView(QPlainTextEdit):
         self.setPlainText(text)
 
 
+class ImageDiff(QWidget):
+    """Anteprima affiancata di un'immagine modificata (prima/dopo)."""
+
+    def __init__(self):
+        super().__init__()
+        lay = QHBoxLayout(self)
+        self.old_lbl = self._cell()
+        self.new_lbl = self._cell()
+        lay.addWidget(self.old_lbl, 1)
+        lay.addWidget(self.new_lbl, 1)
+
+    @staticmethod
+    def _cell():
+        lbl = QLabel(tr("(nessuna immagine)"))
+        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl.setScaledContents(False)
+        return lbl
+
+    def _set(self, lbl, data, title):
+        if not data:
+            lbl.setPixmap(QPixmap())
+            lbl.setText(title + "\n" + tr("(nessuna immagine)"))
+            return
+        pm = QPixmap()
+        pm.loadFromData(data)
+        if pm.isNull():
+            lbl.setPixmap(QPixmap())
+            lbl.setText(title + "\n" + tr("(formato non supportato)"))
+            return
+        w = max(64, self.width() // 2 - 32)
+        lbl.setPixmap(pm.scaled(w, 480, Qt.AspectRatioMode.KeepAspectRatio,
+                                Qt.TransformationMode.SmoothTransformation))
+        lbl.setText("")
+
+    def show_images(self, old_data, new_data):
+        self._set(self.old_lbl, old_data, tr("Prima"))
+        self._set(self.new_lbl, new_data, tr("Dopo"))
+
+
+class GraphDelegate(QStyledItemDelegate):
+    """Disegna il grafo dei branch nella prima colonna della cronologia.
+
+    Ogni item porta in ``GR`` una tupla
+    ``(lane, expected, up, down, edges)`` dove ``lane`` è la corsia del
+    commit, ``expected`` indica se la corsia arriva dall'alto, ``up`` e
+    ``down`` gli insiemi di corsie attive sopra/sotto la riga e ``edges``
+    le diagonali ``(da_corsia, a_corsia)`` verso i genitori.
+    """
+
+    STEP = 14
+
+    def paint(self, painter, option, index):
+        data = index.data(GR)
+        if not data:
+            super().paint(painter, option, index)
+            return
+        lane, expected, up, down, edges = data
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = option.rect
+        cy = r.y() + r.height() // 2
+        top, bottom = r.y(), r.y() + r.height()
+
+        def lx(l):
+            return r.x() + 8 + l * self.STEP
+
+        def pen(l):
+            return QColor(GRAPH_COLORS[l % len(GRAPH_COLORS)])
+
+        # segmenti verticali delle corsie attive
+        for l in up:
+            if l != lane:
+                painter.setPen(pen(l))
+                painter.drawLine(lx(l), top, lx(l), bottom)
+        for l in down:
+            painter.setPen(pen(l))
+            painter.drawLine(lx(l), cy, lx(l), bottom)
+        if expected:
+            painter.setPen(pen(lane))
+            painter.drawLine(lx(lane), top, lx(lane), cy)
+        # diagonali verso i genitori (merge/split)
+        for a, b in edges:
+            painter.setPen(pen(b))
+            painter.drawLine(lx(a), cy, lx(b), bottom)
+        # nodo del commit
+        painter.setBrush(pen(lane))
+        painter.setPen(pen(lane))
+        painter.drawEllipse(QPoint(lx(lane), cy), 4, 4)
+        painter.restore()
+
+
 def apply_theme(app):
     """Apply the Fusion dark theme (the only supported theme)."""
     app.setStyle("Fusion")
@@ -559,8 +654,11 @@ class SettingsDialog(QDialog):
         for label, v in (("Italiano", "it"), ("English", "en")):
             self.lang.addItem(label, v)
         self.lang.setCurrentIndex(max(0, self.lang.findData(cfg("language", "it"))))
+        self.oauth_id = QLineEdit(cfg("oauth_client_id", ""))
+        self.oauth_id.setPlaceholderText(tr("Client ID dell'app OAuth (opzionale)"))
         form.addRow(tr("URL server Gitea:"), self.server)
         form.addRow(tr("Token di accesso:"), self.token)
+        form.addRow(tr("OAuth client ID:"), self.oauth_id)
         form.addRow("", self.insecure)
         form.addRow(tr("Nome autore Git:"), self.name)
         form.addRow(tr("Email autore Git:"), self.email)
@@ -580,6 +678,8 @@ class SettingsDialog(QDialog):
         b_test.clicked.connect(self.test)
         b_tok = QPushButton(tr("Apri pagina token"))
         b_tok.clicked.connect(self.open_tokens)
+        b_oauth = QPushButton(tr("Accedi con OAuth"))
+        b_oauth.clicked.connect(self.oauth_login)
         b_ok = QPushButton(tr("Salva"))
         b_ok.setDefault(True)
         b_ok.clicked.connect(self.save)
@@ -587,6 +687,7 @@ class SettingsDialog(QDialog):
         b_ko.clicked.connect(self.reject)
         row.addWidget(b_test)
         row.addWidget(b_tok)
+        row.addWidget(b_oauth)
         row.addStretch()
         row.addWidget(b_ok)
         row.addWidget(b_ko)
@@ -596,6 +697,86 @@ class SettingsDialog(QDialog):
         s = self.server.text().strip().rstrip("/")
         if s:
             QDesktopServices.openUrl(QUrl(s + "/user/settings/applications"))
+
+    def oauth_login(self):
+        """Avvia il flusso OAuth2 authorization code con redirect su localhost.
+
+        Avvia un server HTTP temporaneo su 127.0.0.1:8765, apre il browser
+        su /login/oauth/authorize e scambia il code ricevuto con
+        /login/oauth/access_token. Richiede un'app OAuth registrata in
+        Gitea con redirect URI ``http://127.0.0.1:8765/callback``.
+        """
+        srv = self.server.text().strip().rstrip("/")
+        cid = self.oauth_id.text().strip()
+        if not srv or not cid:
+            QMessageBox.warning(
+                self, APP,
+                tr("Configura URL server e OAuth client ID per il login OAuth.\n"
+                   "Registra un'app OAuth in Gitea con redirect "
+                   "http://127.0.0.1:8765/callback"))
+            return
+        state = secrets.token_urlsafe(16)
+        redirect = "http://127.0.0.1:8765/callback"
+        result = {}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                q = urllib.parse.urlparse(self.path).query
+                params = urllib.parse.parse_qs(q)
+                if params.get("state", [""])[0] == state:
+                    result["code"] = params.get("code", [""])[0]
+                    result["error"] = params.get("error", [""])[0]
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(b"<h3>Login completato. Puoi chiudere questa pagina.</h3>")
+
+            def log_message(self, *a):
+                pass
+
+        try:
+            srv_http = http.server.HTTPServer(("127.0.0.1", 8765), Handler)
+        except OSError as e:
+            QMessageBox.warning(self, APP, tr("Porta 8765 occupata: {e}").format(e=e))
+            return
+        srv_http.timeout = 2
+        url = (srv + "/login/oauth/authorize?response_type=code&client_id="
+               + urllib.parse.quote(cid)
+               + "&redirect_uri=" + urllib.parse.quote(redirect)
+               + "&state=" + state)
+        QDesktopServices.openUrl(QUrl(url))
+        self.result_lbl.setText(tr("Attesa login nel browser…"))
+
+        def wait_code():
+            import time
+            end = time.time() + 120
+            while time.time() < end and "code" not in result:
+                srv_http.handle_request()
+            srv_http.server_close()
+            code = result.get("code")
+            if not code:
+                raise ApiError(result.get("error") or tr("Timeout login OAuth"))
+            body = urllib.parse.urlencode({
+                "grant_type": "authorization_code",
+                "client_id": cid,
+                "code": code,
+                "redirect_uri": redirect,
+            }).encode()
+            req = urllib.request.Request(
+                srv + "/login/oauth/access_token", data=body, method="POST")
+            req.add_header("Content-Type", "application/x-www-form-urlencoded")
+            ctx = ssl._create_unverified_context() if self.insecure.isChecked() else None
+            with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+                data = json.loads(r.read())
+            return data["access_token"]
+
+        def ok(tok):
+            self.token.setText(tok)
+            self.result_lbl.setText(tr("✔ Token OAuth ottenuto"))
+
+        self.main.run_async(wait_code, ok,
+                            lambda e: self.result_lbl.setText(tr("✘ {e}").format(e=e)),
+                            block=False)
 
     def test(self):
         s, t, i = self.server.text().strip(), self.token.text().strip(), self.insecure.isChecked()
@@ -608,6 +789,7 @@ class SettingsDialog(QDialog):
     def save(self):
         set_cfg("server", self.server.text().strip().rstrip("/"))
         set_token(self.token.text().strip())
+        set_cfg("oauth_client_id", self.oauth_id.text().strip())
         set_cfg("insecure", self.insecure.isChecked())
         set_cfg("default_branch", self.branch.text().strip() or "main")
         set_cfg("editor", self.editor.text().strip())
@@ -973,6 +1155,187 @@ class StashDialog(QDialog):
         self.load()
 
 
+class HunkStageDialog(QDialog):
+    """Staging per hunk: seleziona i blocchi da mettere in stage.
+
+    Il diff è quello worktree→index (``git diff``); gli hunk scelti
+    vengono applicati all'indice con ``git apply --cached``.
+    """
+
+    def __init__(self, parent, repo, path):
+        super().__init__(parent)
+        self.repo, self.path = repo, path
+        self.setWindowTitle(tr("Stage hunk — {path}").format(path=path))
+        self.resize(900, 620)
+        lay = QVBoxLayout(self)
+        diff = repo.o("diff", "--no-color", "--no-ext-diff", "-M", "--", path,
+                      check=False)
+        self.header, self.hunks = parse_hunks(diff)
+        info = QLabel(tr("{n} hunk da mettere in stage").format(n=len(self.hunks)))
+        lay.addWidget(info)
+        sp = QSplitter(Qt.Orientation.Vertical)
+        self.listw = QListWidget()
+        self.listw.currentItemChanged.connect(self.preview)
+        for i, h in enumerate(self.hunks):
+            first = h.splitlines()[0] if h.splitlines() else f"hunk {i + 1}"
+            it = QListWidgetItem(first)
+            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            it.setCheckState(Qt.CheckState.Unchecked)
+            it.setData(UR, h)
+            it.setToolTip(tr("Hunk {n}").format(n=i + 1))
+            self.listw.addItem(it)
+        self.diff = DiffView()
+        sp.addWidget(self.listw)
+        sp.addWidget(self.diff)
+        sp.setSizes([200, 400])
+        lay.addWidget(sp)
+        row = QHBoxLayout()
+        b_all = QPushButton(tr("Seleziona tutti"))
+        b_all.clicked.connect(lambda: self._check(True))
+        b_none = QPushButton(tr("Deseleziona tutti"))
+        b_none.clicked.connect(lambda: self._check(False))
+        b_ok = QPushButton(tr("Stage hunk selezionati"))
+        b_ok.setDefault(True)
+        b_ok.clicked.connect(self.stage)
+        b_ko = QPushButton(tr("Chiudi"))
+        b_ko.clicked.connect(self.reject)
+        row.addWidget(b_all)
+        row.addWidget(b_none)
+        row.addStretch()
+        row.addWidget(b_ok)
+        row.addWidget(b_ko)
+        lay.addLayout(row)
+
+    def _check(self, on):
+        for i in range(self.listw.count()):
+            self.listw.item(i).setCheckState(
+                Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
+
+    def preview(self, cur, _):
+        self.diff.show_diff(cur.data(UR) if cur else "")
+
+    def stage(self):
+        sel = [self.listw.item(i).data(UR) for i in range(self.listw.count())
+               if self.listw.item(i).checkState() == Qt.CheckState.Checked]
+        if not sel:
+            QMessageBox.information(self, APP, tr("Seleziona almeno un hunk."))
+            return
+        patch = self.header + "".join(sel)
+        try:
+            self.repo.g("apply", "--cached", "--whitespace=nowarn", input=patch)
+        except GitError as e:
+            QMessageBox.warning(self, APP, str(e))
+            return
+        self.accept()
+
+
+class SubmodulesDialog(QDialog):
+    """Gestione dei submodule del repository corrente."""
+
+    def __init__(self, parent, repo):
+        super().__init__(parent)
+        self.repo = repo
+        self.setWindowTitle(tr("Submodule"))
+        self.resize(680, 420)
+        lay = QVBoxLayout(self)
+        self.listw = QListWidget()
+        lay.addWidget(self.listw)
+        row = QHBoxLayout()
+        for text, fn in ((tr("Aggiorna tutti"), self.update_all),
+                         (tr("Aggiungi…"), self.add),
+                         (tr("Sincronizza"), self.sync),
+                         (tr("Apri cartella"), self.open_dir),
+                         (tr("Deinizializza"), self.deinit)):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        row.addStretch()
+        c = QPushButton(tr("Chiudi"))
+        c.clicked.connect(self.accept)
+        row.addWidget(c)
+        lay.addLayout(row)
+        self.load()
+
+    def load(self):
+        self.listw.clear()
+        out = self.repo.o("submodule", "status", "--recursive", check=False)
+        if not out.strip():
+            self.listw.addItem(QListWidgetItem(tr("(nessun submodule)")))
+            return
+        for line in out.splitlines():
+            it = QListWidgetItem(line)
+            parts = line.strip().split()
+            it.setData(UR, parts[1] if len(parts) > 1 else "")
+            self.listw.addItem(it)
+
+    def _cur_path(self):
+        it = self.listw.currentItem()
+        return it.data(UR) if it and it.data(UR) else None
+
+    def _run(self, args):
+        try:
+            self.repo.g(*args)
+        except GitError as e:
+            QMessageBox.warning(self, APP, str(e))
+        self.load()
+
+    def update_all(self):
+        self._run(["submodule", "update", "--init", "--recursive"])
+
+    def add(self):
+        url, ok = QInputDialog.getText(self, tr("Aggiungi submodule"),
+                                       tr("URL del repository:"))
+        if not ok or not url.strip():
+            return
+        path, ok = QInputDialog.getText(
+            self, tr("Aggiungi submodule"),
+            tr("Percorso locale (vuoto = nome del repo):"))
+        if not ok:
+            return
+        args = ["submodule", "add", url.strip()]
+        if path.strip():
+            args.append(path.strip())
+        self._run(args)
+
+    def sync(self):
+        self._run(["submodule", "sync", "--recursive"])
+
+    def open_dir(self):
+        p = self._cur_path()
+        if p:
+            QDesktopServices.openUrl(
+                QUrl.fromLocalFile(os.path.join(self.repo.path, p)))
+
+    def deinit(self):
+        p = self._cur_path()
+        if p and ask(self, tr("Deinizializzare il submodule '{p}'?").format(p=p)):
+            self._run(["submodule", "deinit", "-f", p])
+
+
+class IssueDialog(QDialog):
+    """Dialog di creazione di una nuova issue Gitea."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Nuova issue"))
+        self.resize(520, 360)
+        f = QFormLayout(self)
+        self.title = QLineEdit()
+        self.body = QPlainTextEdit()
+        f.addRow(tr("Titolo:"), self.title)
+        f.addRow(tr("Descrizione:"), self.body)
+        bb = QHBoxLayout()
+        ok = QPushButton(tr("Crea issue"))
+        ok.setDefault(True)
+        ok.clicked.connect(self.accept)
+        ko = QPushButton(tr("Annulla"))
+        ko.clicked.connect(self.reject)
+        bb.addStretch()
+        bb.addWidget(ok)
+        bb.addWidget(ko)
+        f.addRow(bb)
+
+
 class RepoSettingsDialog(QDialog):
     def __init__(self, parent, repo):
         super().__init__(parent)
@@ -1123,6 +1486,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self._changes_page(), tr("Modifiche"))
         self.tabs.addTab(self._history_page(), tr("Cronologia"))
         self.tabs.addTab(self._pr_page(), tr("Pull request"))
+        self.tabs.addTab(self._issues_page(), tr("Issue"))
         self.tabs.currentChanged.connect(self.on_tab)
         self.stack.addWidget(self.tabs)
 
@@ -1188,6 +1552,8 @@ class MainWindow(QMainWindow):
         self.desc = QPlainTextEdit()
         self.desc.setPlaceholderText(tr("Descrizione"))
         self.desc.setMaximumHeight(90)
+        self.coauth = QLineEdit(
+            placeholderText=tr("Co-autori: Nome <email>, separati da virgola"))
         self.amend = QCheckBox(tr("Modifica l'ultimo commit (amend)"))
         self.amend.toggled.connect(self.on_amend)
         self.commit_btn = QPushButton(tr("Commit"))
@@ -1202,6 +1568,7 @@ class MainWindow(QMainWindow):
         lrow.addWidget(self.undo_btn)
         ll.addWidget(self.summary)
         ll.addWidget(self.desc)
+        ll.addWidget(self.coauth)
         ll.addWidget(self.amend)
         ll.addWidget(self.commit_btn)
         ll.addLayout(lrow)
@@ -1211,8 +1578,12 @@ class MainWindow(QMainWindow):
         self.ws_chk = QCheckBox(tr("Ignora differenze di spazi"))
         self.ws_chk.toggled.connect(lambda *_: self.show_file_diff(self.files.currentItem(), None))
         self.diff = DiffView()
+        self.img_diff = ImageDiff()
+        self.diff_stack = QStackedWidget()
+        self.diff_stack.addWidget(self.diff)
+        self.diff_stack.addWidget(self.img_diff)
         rl.addWidget(self.ws_chk)
-        rl.addWidget(self.diff, 1)
+        rl.addWidget(self.diff_stack, 1)
         w.addWidget(left)
         w.addWidget(right)
         w.setSizes([420, 900])
@@ -1232,9 +1603,12 @@ class MainWindow(QMainWindow):
         row.addWidget(self.hist_all)
         ll.addLayout(row)
         self.hist = QTreeWidget()
-        self.hist.setHeaderLabels([tr("Messaggio"), tr("Autore"), tr("Data"), "SHA", tr("Riferimenti")])
+        self.hist.setHeaderLabels([tr("Grafo"), tr("Messaggio"), tr("Autore"),
+                                   tr("Data"), "SHA", tr("Riferimenti")])
         self.hist.setRootIsDecorated(False)
-        self.hist.setColumnWidth(0, 340)
+        self.hist.setItemDelegateForColumn(0, GraphDelegate(self.hist))
+        self.hist.setColumnWidth(0, 60)
+        self.hist.setColumnWidth(1, 340)
         self.hist.currentItemChanged.connect(self.on_commit_sel)
         self.hist.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.hist.customContextMenuRequested.connect(self.commit_menu)
@@ -1246,13 +1620,17 @@ class MainWindow(QMainWindow):
         self.commit_files = QListWidget()
         self.commit_files.currentItemChanged.connect(self.on_commit_file)
         self.hdiff = DiffView()
+        self.himg = ImageDiff()
+        self.hstack = QStackedWidget()
+        self.hstack.addWidget(self.hdiff)
+        self.hstack.addWidget(self.himg)
         top = QWidget()
         tl = QVBoxLayout(top)
         tl.setContentsMargins(0, 0, 0, 0)
         tl.addWidget(self.commit_info)
         tl.addWidget(self.commit_files, 1)
         right.addWidget(top)
-        right.addWidget(self.hdiff)
+        right.addWidget(self.hstack)
         right.setSizes([220, 500])
         self.history_page.addWidget(left)
         self.history_page.addWidget(right)
@@ -1294,6 +1672,43 @@ class MainWindow(QMainWindow):
         l.addWidget(self.pr_info)
         return w
 
+    def _issues_page(self):
+        w = QWidget()
+        l = QVBoxLayout(w)
+        row = QHBoxLayout()
+        self.issue_state = QComboBox()
+        for t, v in ((tr("Aperte"), "open"), (tr("Chiuse"), "closed"), (tr("Tutte"), "all")):
+            self.issue_state.addItem(t, v)
+        self.issue_state.currentIndexChanged.connect(lambda *_: self.load_issues())
+        row.addWidget(QLabel(tr("Stato:")))
+        row.addWidget(self.issue_state)
+        row.addStretch()
+        for text, fn in ((tr("Aggiorna"), self.load_issues),
+                         (tr("Nuova issue…"), self.new_issue),
+                         (tr("Apri nel browser"), self.issue_open),
+                         (tr("Chiudi/Riapri"), self.issue_toggle)):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        l.addLayout(row)
+        sp = QSplitter(Qt.Orientation.Vertical)
+        self.issue_tree = QTreeWidget()
+        self.issue_tree.setHeaderLabels(
+            ["#", tr("Titolo"), tr("Autore"), tr("Stato"), tr("Etichette"), tr("Creata")])
+        self.issue_tree.setRootIsDecorated(False)
+        self.issue_tree.setColumnWidth(1, 380)
+        self.issue_tree.currentItemChanged.connect(self.issue_selected)
+        self.issue_tree.itemDoubleClicked.connect(lambda *_: self.issue_open())
+        self.issue_body = QPlainTextEdit()
+        self.issue_body.setReadOnly(True)
+        sp.addWidget(self.issue_tree)
+        sp.addWidget(self.issue_body)
+        sp.setSizes([420, 200])
+        l.addWidget(sp, 1)
+        self.issue_info = QLabel("")
+        l.addWidget(self.issue_info)
+        return w
+
     def _build_menu(self):
         mb = self.menuBar()
 
@@ -1316,6 +1731,7 @@ class MainWindow(QMainWindow):
         act(m, tr("Modifiche"), lambda: self.tabs.setCurrentIndex(0), "Ctrl+1")
         act(m, tr("Cronologia"), lambda: self.tabs.setCurrentIndex(1), "Ctrl+2")
         act(m, tr("Pull request"), lambda: self.tabs.setCurrentIndex(2), "Ctrl+3")
+        act(m, tr("Issue"), lambda: self.tabs.setCurrentIndex(3), "Ctrl+4")
         act(m, tr("Aggiorna"), lambda: self.refresh(True), "F5")
         m = mb.addMenu(tr("&Repository"))
         act(m, tr("Fetch"), lambda: self.net_op("fetch"), "Ctrl+Shift+T")
@@ -1324,6 +1740,7 @@ class MainWindow(QMainWindow):
         act(m, tr("Push dei tag"), lambda: self.net_op("tags"))
         m.addSeparator()
         act(m, tr("Stash…"), self.open_stash)
+        act(m, tr("Submodule…"), self.open_submodules)
         act(m, tr("Scarta tutte le modifiche…"), self.discard_all)
         m.addSeparator()
         act(m, tr("Mostra in Esplora risorse"), self.open_explorer, "Ctrl+Shift+F")
@@ -1339,6 +1756,8 @@ class MainWindow(QMainWindow):
         act(m, tr("Unisci in questo branch…"), self.merge_dialog, "Ctrl+Shift+M")
         act(m, tr("Crea pull request…"), self.new_pr, "Ctrl+R")
         m = mb.addMenu("&Info")
+        act(m, tr("Controlla aggiornamenti"), self.check_updates)
+        m.addSeparator()
         act(m, tr("Informazioni"), self.open_about)
         act(m, "Sponsor", self.open_sponsor)
 
@@ -1524,6 +1943,7 @@ class MainWindow(QMainWindow):
         self.unchecked.clear()
         self.summary.clear()
         self.desc.clear()
+        self.coauth.clear()
         self.amend.setChecked(False)
         self.stack.setCurrentIndex(1)
         self.setWindowTitle(f"{self.repo.name} — {APP}")
@@ -1574,6 +1994,7 @@ class MainWindow(QMainWindow):
         elif self.files.count():
             self.files.setCurrentRow(0)
         else:
+            self.diff_stack.setCurrentWidget(self.diff)
             self.diff.show_diff("")
         # banner stato
         texts = {"merge": tr("Merge in corso. Risolvi i conflitti, poi premi Continua."),
@@ -1645,6 +2066,22 @@ class MainWindow(QMainWindow):
             return
         e = cur.data(UR)
         r = self.repo
+        p = e["path"]
+        if is_image(p):
+            old = b""
+            if r.has_head() and e["x"] + e["y"] != "??":
+                rc, old = r.g_raw("show", f"HEAD:{p}")
+                if rc != 0:
+                    old = b""
+            try:
+                full = os.path.join(r.path, p)
+                new = open(full, "rb").read() if os.path.exists(full) else b""
+            except OSError:
+                new = b""
+            self.img_diff.show_images(old, new)
+            self.diff_stack.setCurrentWidget(self.img_diff)
+            return
+        self.diff_stack.setCurrentWidget(self.diff)
         ws = self.ws_chk.isChecked()
         try:
             self.diff.show_diff(self.entry_diff(r, e, ws))
@@ -1684,6 +2121,10 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         if len(es) == 1:
             e = es[0]
+            code = e["x"] + e["y"]
+            if code != "??" and code not in CONFLICT_CODES and not is_image(e["path"]):
+                m.addAction(tr("Stage hunk…"), lambda: self.stage_hunks(e))
+                m.addSeparator()
             m.addAction(tr("Ignora file (.gitignore)"), lambda: self.ignore(e["path"]))
             ext = os.path.splitext(e["path"])[1]
             if ext:
@@ -1701,6 +2142,11 @@ class MainWindow(QMainWindow):
             m.addAction(tr("Apri nell'editor esterno"), lambda: self.open_editor(full))
             m.addAction(tr("Copia percorso"), lambda: QApplication.clipboard().setText(full))
         m.exec(self.files.mapToGlobal(pos))
+
+    def stage_hunks(self, e):
+        """Apre il dialog di staging per hunk sul file ``e``."""
+        if HunkStageDialog(self, self.repo, e["path"]).exec():
+            self.refresh(True)
 
     def resolve(self, e, side):
         try:
@@ -1748,13 +2194,20 @@ class MainWindow(QMainWindow):
     def on_amend(self, on):
         if on and self.repo and self.repo.has_head() and not self.summary.text():
             self.summary.setText(self.repo.o("log", "-1", "--format=%s").strip())
-            self.desc.setPlainText(self.repo.o("log", "-1", "--format=%b").strip())
+            body = self.repo.o("log", "-1", "--format=%b").strip()
+            co = re.findall(r"^Co-authored-by:\s*(.+)$", body, re.M)
+            self.coauth.setText(", ".join(co))
+            body = re.sub(r"\n*Co-authored-by:[^\n]*", "", body).strip()
+            self.desc.setPlainText(body)
         self.update_commit_btn()
 
     def do_commit(self):
         r = self.repo
         summ, desc = self.summary.text().strip(), self.desc.toPlainText().strip()
         msg = summ + ("\n\n" + desc if desc else "")
+        co = [x.strip() for x in self.coauth.text().split(",") if x.strip()]
+        if co:
+            msg += "\n\n" + "\n".join(f"Co-authored-by: {c}" for c in co)
         paths = []
         for e in self.checked_entries():
             paths.append(e["path"])
@@ -1775,6 +2228,7 @@ class MainWindow(QMainWindow):
             return
         self.summary.clear()
         self.desc.clear()
+        self.coauth.clear()
         self.amend.setChecked(False)
         self.unchecked.clear()
         self.refresh(True)
@@ -1794,7 +2248,9 @@ class MainWindow(QMainWindow):
             self.error(str(e))
             return
         self.summary.setText(msg_s)
-        self.desc.setPlainText(msg_b)
+        co = re.findall(r"^Co-authored-by:\s*(.+)$", msg_b, re.M)
+        self.coauth.setText(", ".join(co))
+        self.desc.setPlainText(re.sub(r"\n*Co-authored-by:[^\n]*", "", msg_b).strip())
         self.refresh(True)
 
     def state_continue(self):
@@ -2036,16 +2492,64 @@ class MainWindow(QMainWindow):
             self.load_history()
         elif i == 2:
             self.load_prs()
+        elif i == 3:
+            self.load_issues()
+
+    @staticmethod
+    def _graph_lanes(commits):
+        """Assegna a ogni commit una corsia nel grafo dei branch.
+
+        Restituisce il numero massimo di corsie usate e popola
+        ``c["graph"]`` con ``(lane, expected, up, down, edges)`` per il
+        ``GraphDelegate``.
+        """
+        lanes = []  # hash che ci si aspetta di trovare per corsia (o None)
+        width = 1
+        for c in commits:
+            h = c["hash"]
+            before = list(lanes)
+            if h in lanes:
+                lane, expected = lanes.index(h), True
+            else:
+                lane, expected = len(lanes), False
+                lanes.append(h)
+            edges = []
+            for i, p in enumerate(c["parents"]):
+                if p in lanes:
+                    j = lanes.index(p)
+                    if j != lane:
+                        edges.append((lane, j))
+                    if i == 0:
+                        lanes[lane] = p if j == lane else None
+                elif i == 0:
+                    lanes[lane] = p
+                else:
+                    lanes.append(p)
+                    edges.append((lane, len(lanes) - 1))
+            if not c["parents"]:
+                lanes[lane] = None
+            c["graph"] = (lane, expected,
+                          {i for i, v in enumerate(before) if v},
+                          {i for i, v in enumerate(lanes) if v}, edges)
+            width = max(width, len(lanes))
+            while lanes and lanes[-1] is None:
+                lanes.pop()
+        return width
 
     def load_history(self):
         r = self.repo
         if not r:
             return
         self.hist.clear()
-        for c in r.log(self.hist_all.isChecked()):
-            it = QTreeWidgetItem([c["subject"], c["author"], c["date"], c["hash"][:8], c["refs"]])
+        commits = r.log(self.hist_all.isChecked())
+        width = self._graph_lanes(commits)
+        for c in commits:
+            it = QTreeWidgetItem(["", c["subject"], c["author"], c["date"],
+                                  c["hash"][:8], c["refs"]])
             it.setData(0, UR, c)
+            it.setData(0, GR, c["graph"])
             self.hist.addTopLevelItem(it)
+        self.hist.setColumnWidth(0, width * GraphDelegate.STEP + 16)
         if self.hist.topLevelItemCount():
             self.hist.setCurrentItem(self.hist.topLevelItem(0))
         self.filter_history(self.hist_filter.text())
@@ -2054,11 +2558,12 @@ class MainWindow(QMainWindow):
         t = t.lower()
         for i in range(self.hist.topLevelItemCount()):
             it = self.hist.topLevelItem(i)
-            txt = " ".join(it.text(k) for k in range(5)).lower()
+            txt = " ".join(it.text(k) for k in range(self.hist.columnCount())).lower()
             it.setHidden(t not in txt)
 
     def on_commit_sel(self, cur, _):
         self.commit_files.clear()
+        self.hstack.setCurrentWidget(self.hdiff)
         self.hdiff.show_diff("")
         self.commit_info.clear()
         if not cur or not self.repo:
@@ -2090,6 +2595,14 @@ class MainWindow(QMainWindow):
             return
         h = c.data(0, UR)["hash"]
         path = cur.data(UR)
+        if path and is_image(path):
+            rc_n, new = self.repo.g_raw("show", f"{h}:{path}")
+            rc_o, old = self.repo.g_raw("show", f"{h}~1:{path}")
+            self.himg.show_images(old if rc_o == 0 else b"",
+                                  new if rc_n == 0 else b"")
+            self.hstack.setCurrentWidget(self.himg)
+            return
+        self.hstack.setCurrentWidget(self.hdiff)
         args = ["show", "--first-parent", "-m", "--format=", "--no-color", h]
         if path:
             args += ["--", path]
@@ -2261,6 +2774,75 @@ class MainWindow(QMainWindow):
                 QDesktopServices.openUrl(QUrl(p["html_url"]))
         self.run_async(lambda: api("POST", f"/repos/{s[0]}/{s[1]}/pulls", data), ok, msg="Creazione pull request…")
 
+    # ------------------------------------------------------------ issue
+    def load_issues(self):
+        self.issue_tree.clear()
+        self.issue_body.clear()
+        s = self.slug()
+        if not self.repo or not s:
+            self.issue_info.setText(tr("Il repository non ha un remote Gitea."))
+            return
+        if not self.need_server(silent=True):
+            self.issue_info.setText(tr("Configura server e token in File > Opzioni."))
+            return
+        o, n = s
+        state = self.issue_state.currentData()
+        self.issue_info.setText(tr("Caricamento…"))
+        self.run_async(lambda: api_paged(f"/repos/{o}/{n}/issues",
+                                         {"state": state, "type": "issues"}),
+                       self.fill_issues,
+                       lambda e: self.issue_info.setText(tr("Errore: {e}").format(e=e)),
+                       block=False)
+
+    def fill_issues(self, issues):
+        self.issue_tree.clear()
+        for i in issues:
+            labels = ", ".join(l["name"] for l in i.get("labels") or [])
+            it = QTreeWidgetItem([str(i["number"]), i["title"], i["user"]["login"],
+                                  i.get("state", ""), labels,
+                                  (i.get("created_at") or "")[:10]])
+            it.setData(0, UR, i)
+            self.issue_tree.addTopLevelItem(it)
+        self.issue_info.setText(tr("{n} issue").format(n=len(issues)))
+
+    def issue_selected(self, cur, _):
+        self.issue_body.setPlainText(
+            (cur.data(0, UR).get("body") or tr("(nessuna descrizione)")) if cur else "")
+
+    def cur_issue(self):
+        it = self.issue_tree.currentItem()
+        if not it:
+            QMessageBox.information(self, APP, tr("Seleziona una issue."))
+            return None
+        return it.data(0, UR)
+
+    def issue_open(self):
+        i = self.cur_issue()
+        if i:
+            QDesktopServices.openUrl(QUrl(i["html_url"]))
+
+    def issue_toggle(self):
+        i = self.cur_issue()
+        s = self.slug()
+        if not i or not s:
+            return
+        new = "closed" if i.get("state") == "open" else "open"
+        self.run_async(
+            lambda: api("PATCH", f"/repos/{s[0]}/{s[1]}/issues/{i['number']}",
+                        {"state": new}),
+            lambda _: self.load_issues(), msg=tr("Aggiornamento issue…"))
+
+    def new_issue(self):
+        s = self.slug()
+        if not self.repo or not s or not self.need_server():
+            return
+        d = IssueDialog(self)
+        if not d.exec() or not d.title.text().strip():
+            return
+        data = {"title": d.title.text().strip(), "body": d.body.toPlainText()}
+        self.run_async(lambda: api("POST", f"/repos/{s[0]}/{s[1]}/issues", data),
+                       lambda _: self.load_issues(), msg=tr("Creazione issue…"))
+
     # ------------------------------------------------------------ varie
     def open_settings(self):
         if SettingsDialog(self).exec() and self.repo:
@@ -2274,9 +2856,27 @@ class MainWindow(QMainWindow):
         """Open the Sponsor dialog."""
         SponsorDialog(self, lang_mgr)
 
+    def check_updates(self):
+        """Check GitHub for a newer release (Info menu).
+
+        The GitHub Releases API call runs on the thread pool; the
+        result or error is shown with a message box by ``update.py``.
+        """
+        self.statusBar().showMessage(tr("Controllo aggiornamenti…"))
+        self.run_async(
+            update.fetch_latest,
+            lambda rel: update.show_result(self, rel, lang_mgr),
+            lambda e: update.show_error(self, e, lang_mgr),
+            block=False)
+
     def open_stash(self):
         if self.repo:
             StashDialog(self, self.repo).exec()
+            self.refresh(True)
+
+    def open_submodules(self):
+        if self.repo:
+            SubmodulesDialog(self, self.repo).exec()
             self.refresh(True)
 
     def repo_settings(self):
