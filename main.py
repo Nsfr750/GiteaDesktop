@@ -3917,14 +3917,17 @@ class MainWindow(QMainWindow):
             self.update_header()
 
     def check_updates(self):
-        """Check GitHub for a newer release (Info menu).
+        """Check for a newer release (Info menu).
 
-        The GitHub Releases API call runs on the thread pool; the
-        result or error is shown with a message box by ``update.py``.
+        Queries both GitHub and the configured Gitea server (same repo
+        slug) on the thread pool; the result or error is shown with a
+        message box by ``update.py``.
         """
         self.statusBar().showMessage(tr("Controllo aggiornamenti…"))
         self.run_async(
-            update.fetch_latest,
+            lambda: update.fetch_latest(server=cfg("server", ""),
+                                        token=get_token(),
+                                        insecure=cfg("insecure", False)),
             lambda rel: update.show_result(self, rel, lang_mgr),
             lambda e: update.show_error(self, e, lang_mgr),
             block=False)

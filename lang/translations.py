@@ -90,9 +90,9 @@ TRANSLATIONS = {
             "Informazioni e Sponsor.</p>"
         ),
         "update_title": "Aggiornamenti",
-        "update_no_release": "Nessuna release trovata su GitHub.",
+        "update_no_release": "Nessuna release trovata su GitHub né sul server Gitea.",
         "update_available": (
-            "È disponibile la versione {version} "
+            "È disponibile la versione {version} su {source} "
             "(installata: {current}).\nAprire la pagina delle release?"
         ),
         "update_latest": "Gitea Desktop è aggiornato (versione {version}).",
@@ -180,9 +180,9 @@ TRANSLATIONS = {
             "Sponsor.</p>"
         ),
         "update_title": "Updates",
-        "update_no_release": "No release found on GitHub.",
+        "update_no_release": "No release found on GitHub or the Gitea server.",
         "update_available": (
-            "Version {version} is available "
+            "Version {version} is available on {source} "
             "(installed: {current}).\nOpen the releases page?"
         ),
         "update_latest": "Gitea Desktop is up to date (version {version}).",
