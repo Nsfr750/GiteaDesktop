@@ -1,0 +1,368 @@
+"""
+Translation strings for Gitea Desktop.
+
+The Italian source strings used in ``main.py`` double as keys: a key
+missing from a language dictionary is displayed as-is (i.e. in
+Italian). Named keys (``about_text``, ``menu_about`` …) are used by
+``about.py`` and ``sponsor.py`` and are defined for every language.
+
+© Copyright 2024-2026 Nsfr750 - All rights reserved.
+"""
+
+TRANSLATIONS = {
+    "it": {
+        # Named keys for standalone modules
+        "menu_about": "Informazioni",
+        "menu_sponsor": "Sponsor",
+        "close": "Chiudi",
+        "about_text": (
+            "Gitea Desktop\n\n"
+            "Client Git desktop in stile GitHub Desktop\n"
+            "per server Gitea self-hosted.\n\n"
+            "Versione: {version}\n"
+            "Autore: Nsfr750 (Tuxxle)\n"
+            "Licenza: GPLv3\n\n"
+            "© Copyright 2024-2026 Nsfr750 - All rights reserved."
+        ),
+        "sponsor_text": (
+            "Se trovi utile questo progetto,\n"
+            "puoi sostenerne lo sviluppo:\n\n"
+            "PayPal: https://paypal.me/3dmega\n\n"
+            "Monero:\n47Jc6MC47WJVFhiQFYwHyBNQP5BEsjUPG6tc8R37FwcTY8K5Y3L"
+            "vFzveSXoGiaDQSxDrnCUBJ5WBj6Fgmsfix8VPD4w3gXF"
+        ),
+    },
+    "en": {
+        # Named keys for standalone modules
+        "menu_about": "About",
+        "menu_sponsor": "Sponsor",
+        "close": "Close",
+        "about_text": (
+            "Gitea Desktop\n\n"
+            "A GitHub Desktop–style Git client\n"
+            "for self-hosted Gitea servers.\n\n"
+            "Version: {version}\n"
+            "Author: Nsfr750 (Tuxxle)\n"
+            "License: GPLv3\n\n"
+            "© Copyright 2024-2026 Nsfr750 - All rights reserved."
+        ),
+        "sponsor_text": (
+            "If you find this project useful,\n"
+            "you can support its development:\n\n"
+            "PayPal: https://paypal.me/3dmega\n\n"
+            "Monero:\n47Jc6MC47WJVFhiQFYwHyBNQP5BEsjUPG6tc8R37FwcTY8K5Y3L"
+            "vFzveSXoGiaDQSxDrnCUBJ5WBj6Fgmsfix8VPD4w3gXF"
+        ),
+        # --- Errors / generic -------------------------------------------
+        "Git non trovato. Installa Git for Windows e riavvia l'app.":
+            "Git not found. Install Git for Windows and restart the app.",
+        "Server Gitea non configurato (File > Opzioni).":
+            "Gitea server not configured (File > Options).",
+        "Conferma": "Confirm",
+        "Errore": "Error",
+        "Errore: {e}": "Error: {e}",
+        "Operazione in corso…": "Operation in progress…",
+        "Caricamento…": "Loading…",
+        # --- File status labels -----------------------------------------
+        "Conflitto": "Conflict",
+        "Nuovo": "New",
+        "Eliminato": "Deleted",
+        "Rinominato": "Renamed",
+        "Aggiunto": "Added",
+        "Modificato": "Modified",
+        # --- Options dialog ---------------------------------------------
+        "Opzioni": "Options",
+        "Ignora errori certificato SSL (certificati self-signed)":
+            "Ignore SSL certificate errors (self-signed certificates)",
+        "Merge": "Merge",
+        "Rebase": "Rebase",
+        "Solo fast-forward": "Fast-forward only",
+        "URL server Gitea:": "Gitea server URL:",
+        "Token di accesso:": "Access token:",
+        "Nome autore Git:": "Git author name:",
+        "Email autore Git:": "Git author email:",
+        "Branch predefinito:": "Default branch:",
+        "Strategia pull:": "Pull strategy:",
+        "Editor esterno:": "External editor:",
+        "Lingua:": "Language:",
+        "Crea un token in Gitea: <i>Impostazioni → Applicazioni → Genera token</i> "
+        "(permessi: repository e organization in lettura/scrittura).":
+            "Create a token in Gitea: <i>Settings → Applications → Generate token</i> "
+            "(read/write repository and organization scopes).",
+        "Verifica connessione": "Test connection",
+        "Apri pagina token": "Open token page",
+        "Salva": "Save",
+        "Annulla": "Cancel",
+        "Connessione…": "Connecting…",
+        "✔ Connesso come {login} ({email})": "✔ Connected as {login} ({email})",
+        "✘ {e}": "✘ {e}",
+        "Riavvia l'applicazione per applicare la nuova lingua.":
+            "Restart the application to apply the new language.",
+        # --- Clone dialog -------------------------------------------------
+        "Clona repository": "Clone repository",
+        "Filtra i repository del server…": "Filter server repositories…",
+        "Caricamento repository da Gitea…": "Loading repositories from Gitea…",
+        "https://server/utente/repo.git oppure git@server:utente/repo.git":
+            "https://server/user/repo.git or git@server:user/repo.git",
+        "Sfoglia…": "Browse…",
+        "Percorso locale:": "Local path:",
+        "Clona": "Clone",
+        "{n} repository disponibili": "{n} repositories available",
+        "Server non configurato: usa la scheda URL o configura File > Opzioni.":
+            "Server not configured: use the URL tab or configure File > Options.",
+        "Cartella di destinazione": "Destination folder",
+        "Cartella": "Folder",
+        # --- New repo dialog ----------------------------------------------
+        "Crea nuovo repository locale": "Create new local repository",
+        "Inizializza con un README": "Initialize with a README",
+        ".gitignore:": ".gitignore:",
+        "Branch iniziale:": "Initial branch:",
+        "Nome:": "Name:",
+        "Descrizione:": "Description:",
+        "Descrizione": "Description",
+        "Percorso:": "Path:",
+        "Crea": "Create",
+        "Nessuno": "None",
+        "Inserisci un nome.": "Enter a name.",
+        # --- Publish dialog -------------------------------------------------
+        "Pubblica repository su Gitea": "Publish repository to Gitea",
+        "Mantieni privato": "Keep private",
+        "Proprietario:": "Owner:",
+        "Pubblica": "Publish",
+        # --- Branch dialogs -------------------------------------------------
+        "Branch": "Branch",
+        "Filtra branch…": "Filter branches…",
+        "Cambia branch": "Switch branch",
+        "Nuovo…": "New…",
+        "Unisci nel corrente": "Merge into current",
+        "Rinomina…": "Rename…",
+        "Elimina": "Delete",
+        "Branch locali": "Local branches",
+        "Branch remoti": "Remote branches",
+        "Seleziona un branch dall'elenco.": "Select a branch from the list.",
+        "Crea nuovo branch": "Create new branch",
+        "Posizione corrente (HEAD)": "Current position (HEAD)",
+        "Passa al nuovo branch": "Switch to the new branch",
+        "Basato su:": "Based on:",
+        "Rinomina branch": "Rename branch",
+        "Nuovo nome:": "New name:",
+        # --- Pull request dialog --------------------------------------------
+        "Nuova pull request": "New pull request",
+        "Da (head):": "From (head):",
+        "Verso (base):": "Into (base):",
+        "Titolo:": "Title:",
+        "Crea pull request": "Create pull request",
+        # --- Stash dialog ---------------------------------------------------
+        "Stash": "Stash",
+        "Nuovo stash…": "New stash…",
+        "Nuovo stash": "New stash",
+        "Applica": "Apply",
+        "Pop": "Pop",
+        "Chiudi": "Close",
+        "Messaggio (opzionale):": "Message (optional):",
+        "Stash da Gitea Desktop": "Stash from Gitea Desktop",
+        # --- Repo settings dialog ---------------------------------------------
+        "Impostazioni repository — {name}": "Repository settings — {name}",
+        "URL remote (origin):": "Remote URL (origin):",
+        "Nome autore (solo qui):": "Author name (here only):",
+        "Email autore (solo qui):": "Author email (here only):",
+        "Generale": "General",
+        # --- Main window / welcome -------------------------------------------
+        "Repository": "Repository",
+        "Filtra repository…": "Filter repositories…",
+        "＋ Aggiungi": "＋ Add",
+        "Clona repository…": "Clone repository…",
+        "Aggiungi repository locale…": "Add local repository…",
+        "Crea nuovo repository…": "Create new repository…",
+        "Principale": "Main",
+        "  Nessun repository  ": "  No repository  ",
+        "Apri su Gitea": "Open on Gitea",
+        "Fetch": "Fetch",
+        "Clona un repository dal tuo server Gitea, "
+        "aggiungine uno locale o creane uno nuovo.":
+            "Clone a repository from your Gitea server, "
+            "add a local one or create a new one.",
+        "Clona un repository da Gitea…": "Clone a repository from Gitea…",
+        "Aggiungi un repository locale…": "Add a local repository…",
+        "Crea un nuovo repository…": "Create a new repository…",
+        "Configura server Gitea…": "Configure Gitea server…",
+        "Modifiche": "Changes",
+        "Cronologia": "History",
+        "Pull request": "Pull requests",
+        # --- Changes tab ------------------------------------------------------
+        "Continua": "Continue",
+        "Interrompi": "Abort",
+        "0 file modificati": "0 changed files",
+        "{n} file modificati": "{n} changed files",
+        "1 file modificato": "1 changed file",
+        "Riepilogo (obbligatorio)": "Summary (required)",
+        "Modifica l'ultimo commit (amend)": "Amend last commit",
+        "Commit": "Commit",
+        "Annulla commit": "Undo commit",
+        "Annulla l'ultimo commit (reset --soft)": "Undo the last commit (reset --soft)",
+        "Ignora differenze di spazi": "Ignore whitespace differences",
+        "Merge in corso. Risolvi i conflitti, poi premi Continua.":
+            "Merge in progress. Resolve conflicts, then press Continue.",
+        "Rebase in corso. Risolvi i conflitti, poi premi Continua.":
+            "Rebase in progress. Resolve conflicts, then press Continue.",
+        "Cherry-pick in corso. Risolvi i conflitti, poi premi Continua.":
+            "Cherry-pick in progress. Resolve conflicts, then press Continue.",
+        "Revert in corso. Risolvi i conflitti, poi premi Continua.":
+            "Revert in progress. Resolve conflicts, then press Continue.",
+        "Modifica ultimo commit su {br}": "Amend last commit on {br}",
+        "Commit su {br}": "Commit on {br}",
+        "Impossibile leggere il file: {ex}": "Cannot read file: {ex}",
+        "(file binario)": "(binary file)",
+        "@@ nuovo file: {p} (+{n}) @@\n": "@@ new file: {p} (+{n}) @@\n",
+        "(nessuna differenza testuale)": "(no textual differences)",
+        "Scarta modifiche ({n})…": "Discard changes ({n})…",
+        "Ignora file (.gitignore)": "Ignore file (.gitignore)",
+        "Ignora tutti i file *{ext}": "Ignore all *{ext} files",
+        "Risolvi: usa la nostra versione": "Resolve: use our version",
+        "Risolvi: usa la loro versione": "Resolve: use their version",
+        "Segna come risolto": "Mark as resolved",
+        "Mostra in Esplora risorse": "Show in Explorer",
+        "Apri con l'applicazione predefinita": "Open with default application",
+        "Apri nell'editor esterno": "Open in external editor",
+        "Copia percorso": "Copy path",
+        "Scartare definitivamente le modifiche a questi file?\n\n{names}":
+            "Permanently discard changes to these files?\n\n{names}",
+        "\n\nSe l'errore riguarda l'identità, imposta nome ed email in File > Opzioni.":
+            "\n\nIf the error is about identity, set name and email in File > Options.",
+        "Interrompere l'operazione di {st} in corso?": "Abort the ongoing {st} operation?",
+        # --- Header / sync ----------------------------------------------------
+        "Nessun commit": "No commits",
+        "Pubblica repository": "Publish repository",
+        "Pubblica branch": "Publish branch",
+        "Pull {remote}  ↓{n}": "Pull {remote}  ↓{n}",
+        "Push {remote}  ↑{n}": "Push {remote}  ↑{n}",
+        "Fetch {remote}": "Fetch {remote}",
+        "Ultimo commit: {last}": "Last commit: {last}",
+        "Fetch…": "Fetch…",
+        "Pull…": "Pull…",
+        "Push…": "Push…",
+        "Pubblicazione branch…": "Publishing branch…",
+        "Push dei tag…": "Pushing tags…",
+        "Creazione e pubblicazione su Gitea…": "Creating and publishing on Gitea…",
+        "Server Gitea o token non configurati. Aprire le opzioni?":
+            "Gitea server or token not configured. Open options?",
+        # --- Repository actions -------------------------------------------------
+        "Seleziona la cartella del repository": "Select the repository folder",
+        "La cartella non è un repository Git. Inizializzarlo?":
+            "The folder is not a Git repository. Initialize it?",
+        "Repository creato ma commit iniziale non riuscito:":
+            "Repository created but initial commit failed:",
+        "Imposta nome ed email in File > Opzioni.":
+            "Set name and email in File > Options.",
+        "Seleziona un repository o inserisci un URL.":
+            "Select a repository or enter a URL.",
+        "Clonazione di {url}…": "Cloning {url}…",
+        "Il percorso non esiste più:\n{path}\nRimuoverlo dalla lista?":
+            "The path no longer exists:\n{path}\nRemove it from the list?",
+        "Rimuovi dalla lista": "Remove from list",
+        # --- Branch actions -----------------------------------------------------
+        "Ci sono modifiche locali che impediscono il cambio di branch.\n"
+        "Metterle in stash e continuare?":
+            "Local changes prevent switching branches.\n"
+            "Stash them and continue?",
+        "Auto-stash prima di passare a {name}": "Auto-stash before switching to {name}",
+        "Modifiche salvate in stash (Repository > Stash).":
+            "Changes saved to stash (Repository > Stash).",
+        "Fare il rebase di '{cur}' su '{full}'?": "Rebase '{cur}' onto '{full}'?",
+        "Non puoi rinominare un branch remoto da qui.":
+            "You cannot rename a remote branch from here.",
+        "Eliminare il branch '{name}' dal remoto '{rem}'?":
+            "Delete branch '{name}' from remote '{rem}'?",
+        "Eliminazione branch remoto…": "Deleting remote branch…",
+        "Non puoi eliminare il branch corrente.": "You cannot delete the current branch.",
+        "Eliminare il branch locale '{name}'?": "Delete local branch '{name}'?",
+        "Il branch non è completamente unito. Eliminare comunque?":
+            "The branch is not fully merged. Delete anyway?",
+        "Unire '{full}' in '{cur}'?": "Merge '{full}' into '{cur}'?",
+        "Merge completato": "Merge completed",
+        "Merge non completato (probabili conflitti):\n\n":
+            "Merge not completed (likely conflicts):\n\n",
+        "Unisci": "Merge",
+        "Unisci in '{cur}' il branch:": "Merge into '{cur}' the branch:",
+        # --- History tab ----------------------------------------------------------
+        "Cerca nei commit…": "Search commits…",
+        "Tutti i branch": "All branches",
+        "Messaggio": "Message",
+        "Autore": "Author",
+        "Data": "Date",
+        "Riferimenti": "Refs",
+        "(tutti i file)": "(all files)",
+        "Autore: %an <%ae>%nData:   %ad%n%n%B":
+            "Author: %an <%ae>%nDate:   %ad%n%n%B",
+        "Copia SHA": "Copy SHA",
+        "Crea branch da qui…": "Create branch here…",
+        "Crea tag…": "Create tag…",
+        "Checkout (detached)": "Checkout (detached)",
+        "Revert di questo commit": "Revert this commit",
+        "Cherry-pick nel branch corrente": "Cherry-pick to current branch",
+        "Reset del branch corrente qui": "Reset current branch here",
+        "Soft (mantiene indice e file)": "Soft (keeps index and files)",
+        "Mixed (mantiene i file)": "Mixed (keeps files)",
+        "Hard (PERDE le modifiche)": "Hard (DISCARDS changes)",
+        "Apri commit su Gitea": "Open commit on Gitea",
+        "Il reset hard elimina le modifiche non committate. Continuare?":
+            "Hard reset discards uncommitted changes. Continue?",
+        "Nuovo branch": "New branch",
+        "Nome del branch:": "Branch name:",
+        "Nuovo tag": "New tag",
+        "Nome del tag:": "Tag name:",
+        # --- Pull request tab -------------------------------------------------------
+        "Aperte": "Open",
+        "Chiuse": "Closed",
+        "Tutte": "All",
+        "Stato:": "State:",
+        "Aggiorna": "Refresh",
+        "Nuova pull request…": "New pull request…",
+        "Apri nel browser": "Open in browser",
+        "Checkout locale": "Local checkout",
+        "Unisci (merge)": "Merge",
+        "Chiudi PR": "Close PR",
+        "Titolo": "Title",
+        "Stato": "State",
+        "Creata": "Created",
+        "Il repository non ha un remote Gitea.": "The repository has no Gitea remote.",
+        "Configura server e token in File > Opzioni.":
+            "Configure server and token in File > Options.",
+        "unita": "merged",
+        "{n} pull request": "{n} pull requests",
+        "(nessuna descrizione)": "(no description)",
+        "Seleziona una pull request.": "Select a pull request.",
+        "Checkout PR #{n}…": "Checking out PR #{n}…",
+        "Unisci PR": "Merge PR",
+        "Metodo per la PR #{n}:": "Method for PR #{n}:",
+        "Merge della PR…": "Merging PR…",
+        "Chiudere la PR #{n}?": "Close PR #{n}?",
+        "Chiusura PR…": "Closing PR…",
+        "Serve un repository con remote Gitea.":
+            "A repository with a Gitea remote is required.",
+        "Pubblica prima il branch corrente (pulsante Pubblica branch).":
+            "Publish the current branch first (Publish branch button).",
+        "PR #{n} creata. Aprirla nel browser?": "PR #{n} created. Open it in the browser?",
+        "Creazione pull request…": "Creating pull request…",
+        # --- Menus ------------------------------------------------------------------
+        "&File": "&File",
+        "&Visualizza": "&View",
+        "&Repository": "&Repository",
+        "&Branch": "&Branch",
+        "Nuovo repository…": "New repository…",
+        "Opzioni…": "Options…",
+        "Esci": "Exit",
+        "Pull": "Pull",
+        "Push": "Push",
+        "Push dei tag": "Push tags",
+        "Stash…": "Stash…",
+        "Scarta tutte le modifiche…": "Discard all changes…",
+        "Apri nel terminale": "Open in terminal",
+        "Impostazioni repository…": "Repository settings…",
+        "Elenco branch…": "Branch list…",
+        "Nuovo branch…": "New branch…",
+        "Unisci in questo branch…": "Merge into this branch…",
+        "Crea pull request…": "Create pull request…",
+        "Informazioni": "About",
+    },
+}

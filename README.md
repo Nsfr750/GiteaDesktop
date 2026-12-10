@@ -1,0 +1,170 @@
+# 🗂️ Gitea Desktop
+
+A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-file PySide6 application that covers the everyday Git workflow — clone, commit, branch, merge, stash — plus native Gitea integration for repositories and pull requests.
+
+**Current Version:**
+[![GitHub release](https://img.shields.io/badge/release-v1.0.0-green)](https://github.com/Nsfr750/GiteaDesktop)
+[![Python Versions](https://img.shields.io/badge/python-3.10%20|%203.11%20|%203.12%20|%203.13-blue)](https://www.python.org/)
+[![GUI](https://img.shields.io/badge/GUI-PySide6-blue)](https://pypi.org/project/PySide6/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://paypal.me/3dmega)
+
+> **Note:** the UI is available in **Italian** and **English** — switch in *File → Opzioni → Lingua* (restart required). Dark theme only.
+
+## ✨ Features
+
+### 📦 Repository Management
+
+- **Clone from Gitea** — browse and filter all your server repositories and clone with one click, or paste any Git URL (HTTP/SSH)
+- **Add local repository** — register an existing folder (optionally `git init` if it isn't a repo yet)
+- **Create new repository** — with README, `.gitignore` templates (Python, Node, Visual Studio, Java) and custom initial branch
+- **Publish to Gitea** — create the remote repo via API on your user or an organization, set `origin` and push in one step
+- Repository sidebar with filter, context menu (show in Explorer, copy path, remove)
+
+### 📝 Changes & Commit
+
+- File list with colored status badges (modified, added, deleted, renamed, conflicted)
+- Side-by-side diff viewer with syntax highlighting and "ignore whitespace" toggle
+- Selective staging via per-file checkboxes
+- Commit with summary + description, **amend** last commit, **undo** last commit (soft reset)
+- Discard changes per file or globally, add files/extensions to `.gitignore` from context menu
+- Guided conflict resolution: use *ours*, use *theirs*, or mark as resolved
+
+### 🌿 Branches
+
+- Branch manager dialog with local/remote sections and filter
+- Checkout (with auto-stash when local changes block the switch), create, merge, rebase, rename, delete — local and remote
+- Merge/rebase/cherry-pick/revert in-progress banner with **Continue** / **Abort**
+
+### 📜 History
+
+- Commit log for current branch or all branches, with search filter
+- Per-commit file list and diff preview, merge-aware (`--first-parent -m`)
+- Context menu: copy SHA, create branch/tag, detached checkout, revert, cherry-pick, reset (soft/mixed/hard), open commit on Gitea
+
+### 🔀 Pull Requests (Gitea API)
+
+- List open/closed/all PRs with author, branches and creation date
+- Create a PR from the current branch
+- Checkout a PR locally (`pull/N/head` → `pr-N` branch)
+- Merge with `merge`, `rebase`, `rebase-merge` or `squash`; close PRs
+- Open any PR or the repo in the browser
+
+### 🗃️ Stash
+
+- Create, apply, pop and drop stash entries with live diff preview
+
+### 🔄 Sync
+
+- Smart sync button: **Fetch / Pull ↓ / Push ↑ / Publish branch / Publish repo** based on ahead-behind status
+- Pull strategy configurable: merge, rebase or fast-forward only
+- Push tags support
+- Auto-refresh every 4 seconds, auto-fetch every 5 minutes
+
+### ⚙️ Settings
+
+- Gitea server URL + access token, with **Test connection** and quick link to the token page
+- Token stored in the system keyring (Windows Credential Manager) when `keyring` is installed
+- Option to ignore SSL errors (self-signed certificates)
+- Global Git author name/email, default branch, external editor command
+- Dark theme; UI language selectable between Italian and English
+- **Info menu** with About and Sponsor dialogs
+
+## ⌨️ Keyboard Shortcuts
+
+| Shortcut | Action |
+| -------- | ------ |
+| `Ctrl+N` | New repository |
+| `Ctrl+O` | Add local repository |
+| `Ctrl+Shift+O` | Clone repository |
+| `Ctrl+,` | Options |
+| `Ctrl+Q` | Quit |
+| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Changes / History / Pull requests tab |
+| `F5` | Refresh |
+| `Ctrl+Shift+T` | Fetch |
+| `Ctrl+Shift+P` | Pull |
+| `Ctrl+P` | Push |
+| `Ctrl+B` | Branch list |
+| `Ctrl+Shift+N` | New branch |
+| `Ctrl+Shift+M` | Merge into current branch |
+| `Ctrl+R` | Create pull request |
+| `Ctrl+Shift+F` | Show in Explorer |
+| ``Ctrl+` `` | Open terminal |
+| `Ctrl+Shift+A` | Open in external editor |
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- **Python 3.10+**
+- **Git** installed and available in `PATH`
+- A **Gitea** server (self-hosted or public instance) — optional for purely local work
+
+### Installation
+
+```bash
+pip install PySide6
+pip install keyring   # optional: store the token in the OS credential manager
+```
+
+### Run
+
+```bash
+python main.py
+```
+
+### First Run
+
+1. Open **File → Opzioni** (`Ctrl+,`)
+2. Enter your Gitea server URL (e.g. `https://gitea.example.com`)
+3. Paste an access token — create one in Gitea under *Settings → Applications → Generate Token* with `repository` and `organization` read/write scopes
+4. Click **Verifica connessione**, then **Salva**
+
+## 📁 Project Structure
+
+- `main.py` — application (Git layer, Gitea API client, workers, dialogs, main window)
+- `about.py` / `sponsor.py` — Info menu dialogs (About, Sponsor with Monero QR)
+- `version.py` — version information (Semantic Versioning)
+- `lang/` — language system (`language_manager.py`, `translations.py`)
+- `assets/` — application icons (`gitea.png`, `gitea.ico`)
+
+## 🔧 Building from Source
+
+To create a standalone executable with PyInstaller:
+
+```bash
+pip install pyinstaller
+pyinstaller --onefile --windowed --name GiteaDesktop --icon=assets/gitea.ico main.py
+```
+
+The executable will be in the `dist` directory.
+
+## 📜 License
+
+This project is licensed under the **GPLv3** License - see the [LICENSE](LICENSE) file for details.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## 🐛 Support
+
+For support, please open an issue on GitHub or contact me: [Nsfr750](mailto:nsfr750@yandex.com)
+
+Security reports: [info@tuxxle.org](mailto:info@tuxxle.org)
+
+## 💰 Donate
+
+If you find this project useful, consider supporting its development:
+
+- **PayPal**: [https://paypal.me/3dmega](https://paypal.me/3dmega)
+- **Monero**: `47Jc6MC47WJVFhiQFYwHyBNQP5BEsjUPG6tc8R37FwcTY8K5Y3LvFzveSXoGiaDQSxDrnCUBJ5WBj6Fgmsfix8VPD4w3gXF`
+
+## 🔗 Links
+
+- [GitHub](https://github.com/Nsfr750)
+- [Tuxxle.org](https://www.tuxxle.org)
+
+---
+
+© Copyright 2024-2026 Nsfr750 - All rights reserved.
