@@ -65,13 +65,16 @@ TRANSLATIONS = {
             "<ul><li>PR: elenco, creazione, checkout locale, merge "
             "(merge/rebase/rebase-merge/squash), chiusura.</li>"
             "<li>Issue: elenco con etichette e assegnatari, creazione, "
-            "commenti, assegnazione, chiusura/riapertura.</li></ul>"
+            "commenti (con @menzioni dei collaboratori e reazioni emoji), "
+            "assegnazione, chiusura/riapertura.</li>"
+            "<li>Actions: run dei workflow CI/CD, esecuzione manuale "
+            "(workflow_dispatch) e apertura nel browser.</li></ul>"
             "<h3>6. Repository → Strumenti</h3>"
             "<ul><li><b>Stash</b>: crea, applica, pop, elimina con anteprima.</li>"
             "<li><b>Submodule</b>: elenco, aggiunta, aggiornamento, sync, deinit.</li>"
             "<li><b>Git LFS</b>: inizializza, traccia pattern, pull, ambiente.</li></ul>"
             "<h3>7. Scorciatoie</h3>"
-            "<p><code>Ctrl+1…4</code> schede · <code>F5</code> aggiorna · "
+            "<p><code>Ctrl+1…5</code> schede · <code>F5</code> aggiorna · "
             "<code>Ctrl+P</code> push · <code>Ctrl+Shift+P</code> pull · "
             "<code>Ctrl+B</code> branch · <code>Ctrl+R</code> nuova PR · "
             "<code>Ctrl+`</code> terminale · <code>F1</code> questa guida.</p>"
@@ -144,14 +147,17 @@ TRANSLATIONS = {
             "<h3>5. Pull requests and Issues</h3>"
             "<ul><li>PRs: list, create, local checkout, merge "
             "(merge/rebase/rebase-merge/squash), close.</li>"
-            "<li>Issues: list with labels and assignees, create, comment, "
-            "assign, close/reopen.</li></ul>"
+            "<li>Issues: list with labels and assignees, create, comment "
+            "(with collaborator @mentions and emoji reactions), assign, "
+            "close/reopen.</li>"
+            "<li>Actions: CI/CD workflow runs, manual dispatch "
+            "(workflow_dispatch) and open in browser.</li></ul>"
             "<h3>6. Repository → Tools</h3>"
             "<ul><li><b>Stash</b>: create, apply, pop, drop with preview.</li>"
             "<li><b>Submodules</b>: list, add, update, sync, deinit.</li>"
             "<li><b>Git LFS</b>: init, track patterns, pull, env.</li></ul>"
             "<h3>7. Shortcuts</h3>"
-            "<p><code>Ctrl+1…4</code> tabs · <code>F5</code> refresh · "
+            "<p><code>Ctrl+1…5</code> tabs · <code>F5</code> refresh · "
             "<code>Ctrl+P</code> push · <code>Ctrl+Shift+P</code> pull · "
             "<code>Ctrl+B</code> branches · <code>Ctrl+R</code> new PR · "
             "<code>Ctrl+`</code> terminal · <code>F1</code> this help.</p>"
@@ -516,6 +522,33 @@ TRANSLATIONS = {
         "Traccia pattern": "Track pattern",
         "Pattern da tracciare (es. *.psd):": "Pattern to track (e.g. *.psd):",
         "Ambiente Git LFS": "Git LFS environment",
+        # --- Issue reactions/comments, commit diff, Actions --------------------
+        "Nuovo commento": "New comment",
+        "Testo del commento…": "Comment text…",
+        "Inserisci menzione": "Insert mention",
+        "Invia": "Send",
+        "Reazione…": "Reaction…",
+        "Aggiungi reazione": "Add reaction",
+        "Su:": "On:",
+        "Reazione:": "Reaction:",
+        "Issue #{n}": "Issue #{n}",
+        "Commento {n} — {p}": "Comment {n} — {p}",
+        "Reazioni: {r}": "Reactions: {r}",
+        "Invio reazione…": "Sending reaction…",
+        "Diff tra i due commit": "Diff between the two commits",
+        "Diff {a}..{b}": "Diff {a}..{b}",
+        "Aggiornato": "Updated",
+        "Workflow": "Workflow",
+        "Evento": "Event",
+        "Esegui workflow…": "Run workflow…",
+        "Esegui workflow": "Run workflow",
+        "Workflow:": "Workflow:",
+        "Branch/ref:": "Branch/ref:",
+        "Avvio workflow…": "Starting workflow…",
+        "{n} run": "{n} runs",
+        "Actions non disponibili: {e}": "Actions not available: {e}",
+        "Nessun workflow trovato (o Actions non abilitate).":
+            "No workflow found (or Actions not enabled).",
         # --- Hunks / images / graph / issues / submodules / OAuth ------------
         "Stage hunk — {path}": "Stage hunks — {path}",
         "{n} hunk da mettere in stage": "{n} hunks to stage",

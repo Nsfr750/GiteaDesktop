@@ -66,6 +66,13 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
   (SHA-256 + timestamp RFC3161, certificato predefinito
   `X:\Certificati\tuxxle.pfx`, password da `SIGN_PASSWORD` o interattiva);
   opzione `--sign` in `INST/compile.py` per firmare dopo la build.
+- Issue: reazioni emoji su issue e commenti (👍 👎 😄 🎉 😕 ❤️ 🚀 👀) e
+  @menzioni dei collaboratori nel dialog dei commenti.
+- Diff tra due commit arbitrari: selezione con Ctrl+clic nella
+  Cronologia (o voce «Diff tra i due commit» del menu contestuale).
+- Scheda «Actions» (CI/CD): elenco dei workflow run (titolo, workflow,
+  branch, evento, stato), esecuzione manuale via `workflow_dispatch` e
+  apertura nel browser.
 - Gestione stash con anteprima diff: crea, applica, pop, elimina.
 - Banner di stato per merge/rebase/cherry-pick/revert in corso con
   Continua/Interrompi.

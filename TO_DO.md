@@ -6,9 +6,12 @@ Nessun compito in corso.
 
 ## Pianificato
 
-- [ ] Reazioni e mention nei commenti delle issue
-- [ ] Diff tra due commit arbitrari (Ctrl+clic)
-- [ ] Integrazione CI/CD (Actions) nel tab dedicato
+- [ ] Notifiche Gitea (elenco e marcatura come lette)
+- [ ] Grafico dei contributi per autore
+- [ ] Integrazione webhook Gitea per refresh automatico
+- [ ] Tag management dalla Cronologia (elenco, elimina, push)
+- [ ] Ricerca full-text nei diff e nella cronologia
+- [ ] Controllo conflitti prima del merge (merge-tree dry-run)
 
 ## Fatto
 
@@ -48,3 +51,9 @@ Nessun compito in corso.
 - [x] Issue Gitea: commenti e assegnatari
 - [x] Supporto a Git LFS (`Repository → Git LFS…`)
 - [x] Signature dei commit (GPG/SSH) dalle Opzioni
+- [x] Firma Authenticode dell'eseguibile (`INST/sign.py`, `--sign` in compile.py)
+- [x] Reazioni emoji e @menzioni nei commenti delle issue
+- [x] Diff tra due commit arbitrari (Ctrl+clic in Cronologia)
+- [x] Scheda Actions (CI/CD): run, workflow_dispatch, apri nel browser
+- [x] `docs/STRUCT.md` con la struttura del progetto
+- [x] `INST/sign.md` con le istruzioni per la firma dell'eseguibile

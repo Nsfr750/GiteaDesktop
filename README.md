@@ -44,7 +44,9 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 - Commit log for current branch or all branches, with search filter
 - **Branch graph** in the first column — colored lanes, nodes and merge edges
 - Per-commit file list and diff preview, merge-aware (`--first-parent -m`), with image preview
+- **Diff between two commits** — Ctrl+click to select two commits (or the context menu)
 - Context menu: copy SHA, create branch/tag, detached checkout, revert, cherry-pick, reset (soft/mixed/hard), open commit on Gitea
+- Commit signature status (GPG/SSH) in the commit details
 
 ### 🔀 Pull Requests (Gitea API)
 
@@ -57,7 +59,13 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 ### 🐛 Issues (Gitea API)
 
 - List open/closed/all issues with labels, author, assignees and creation date
-- Create issues, open in browser, **comment**, **assign**, close/reopen
+- Create issues, open in browser, **comment** (with collaborator @mentions), **assign**, close/reopen
+- **Emoji reactions** on issues and comments (👍 👎 😄 🎉 😕 ❤️ 🚀 👀)
+
+### ⚙️ Actions (CI/CD)
+
+- List workflow runs (title, workflow, branch, event, status)
+- Manual `workflow_dispatch` run with ref picker, open runs in the browser
 
 ### 📂 Submodules & LFS
 
@@ -98,7 +106,7 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 | `Ctrl+Shift+O` | Clone repository |
 | `Ctrl+,` | Options |
 | `Ctrl+Q` | Quit |
-| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` / `Ctrl+4` | Changes / History / Pull requests / Issues tab |
+| `Ctrl+1` … `Ctrl+5` | Changes / History / Pull requests / Issues / Actions tabs |
 | `F5` | Refresh |
 | `Ctrl+Shift+T` | Fetch |
 | `Ctrl+Shift+P` | Pull |

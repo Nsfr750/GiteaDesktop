@@ -57,6 +57,8 @@ CONFLICT_CODES = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
 IMG_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg", ".ico"}
 GRAPH_COLORS = ("#58a6ff", "#f0883e", "#3fb950", "#d2a8ff", "#ff7b72",
                 "#e3b341", "#76e3ea", "#f778ba")
+REACTIONS = {"+1": "👍", "-1": "👎", "laugh": "😄", "hooray": "🎉",
+             "confused": "😕", "heart": "❤️", "rocket": "🚀", "eyes": "👀"}
 
 # ----------------------------------------------------------------------------
 # Configurazione
@@ -1409,6 +1411,43 @@ class LfsDialog(QDialog):
         QMessageBox.information(self, tr("Ambiente Git LFS"), out or "—")
 
 
+class CommentDialog(QDialog):
+    """Nuovo commento a una issue con supporto alle @menzioni.
+
+    ``logins`` è l'elenco dei collaboratori usato per il pulsante
+    «Inserisci menzione».
+    """
+
+    def __init__(self, parent, logins=()):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Nuovo commento"))
+        self.resize(560, 320)
+        lay = QVBoxLayout(self)
+        self.body = QPlainTextEdit()
+        self.body.setPlaceholderText(tr("Testo del commento…"))
+        lay.addWidget(self.body, 1)
+        row = QHBoxLayout()
+        if logins:
+            row.addWidget(QLabel("@"))
+            self.mention = QComboBox()
+            self.mention.addItems(logins)
+            row.addWidget(self.mention)
+            b_ins = QPushButton(tr("Inserisci menzione"))
+            b_ins.clicked.connect(
+                lambda: self.body.insertPlainText(
+                    "@" + self.mention.currentText() + " "))
+            row.addWidget(b_ins)
+        row.addStretch()
+        ok = QPushButton(tr("Invia"))
+        ok.setDefault(True)
+        ok.clicked.connect(self.accept)
+        ko = QPushButton(tr("Annulla"))
+        ko.clicked.connect(self.reject)
+        row.addWidget(ok)
+        row.addWidget(ko)
+        lay.addLayout(row)
+
+
 class IssueDialog(QDialog):
     """Dialog di creazione di una nuova issue Gitea."""
 
@@ -1584,6 +1623,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self._history_page(), tr("Cronologia"))
         self.tabs.addTab(self._pr_page(), tr("Pull request"))
         self.tabs.addTab(self._issues_page(), tr("Issue"))
+        self.tabs.addTab(self._actions_page(), "Actions")
         self.tabs.currentChanged.connect(self.on_tab)
         self.stack.addWidget(self.tabs)
 
@@ -1704,6 +1744,7 @@ class MainWindow(QMainWindow):
         self.hist.setHeaderLabels([tr("Grafo"), tr("Messaggio"), tr("Autore"),
                                    tr("Data"), "SHA", tr("Riferimenti")])
         self.hist.setRootIsDecorated(False)
+        self.hist.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
         self.hist.setItemDelegateForColumn(0, GraphDelegate(self.hist))
         self.hist.setColumnWidth(0, 60)
         self.hist.setColumnWidth(1, 340)
@@ -1785,6 +1826,7 @@ class MainWindow(QMainWindow):
                          (tr("Nuova issue…"), self.new_issue),
                          (tr("Apri nel browser"), self.issue_open),
                          (tr("Commenta…"), self.issue_comment),
+                         (tr("Reazione…"), self.issue_react),
                          (tr("Assegna…"), self.issue_assign),
                          (tr("Chiudi/Riapri"), self.issue_toggle)):
             b = QPushButton(text)
@@ -1802,12 +1844,37 @@ class MainWindow(QMainWindow):
         self.issue_tree.itemDoubleClicked.connect(lambda *_: self.issue_open())
         self.issue_body = QPlainTextEdit()
         self.issue_body.setReadOnly(True)
+        self.issue_comments = []
         sp.addWidget(self.issue_tree)
         sp.addWidget(self.issue_body)
         sp.setSizes([420, 200])
         l.addWidget(sp, 1)
         self.issue_info = QLabel("")
         l.addWidget(self.issue_info)
+        return w
+
+    def _actions_page(self):
+        w = QWidget()
+        l = QVBoxLayout(w)
+        row = QHBoxLayout()
+        row.addStretch()
+        for text, fn in ((tr("Aggiorna"), self.load_actions),
+                         (tr("Esegui workflow…"), self.run_workflow),
+                         (tr("Apri nel browser"), self.action_open)):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        l.addLayout(row)
+        self.act_tree = QTreeWidget()
+        self.act_tree.setHeaderLabels(
+            ["#", tr("Titolo"), tr("Workflow"), tr("Branch"), tr("Evento"),
+             tr("Stato"), tr("Aggiornato")])
+        self.act_tree.setRootIsDecorated(False)
+        self.act_tree.setColumnWidth(1, 320)
+        self.act_tree.itemDoubleClicked.connect(lambda *_: self.action_open())
+        l.addWidget(self.act_tree, 1)
+        self.act_info = QLabel("")
+        l.addWidget(self.act_info)
         return w
 
     def _build_menu(self):
@@ -1833,6 +1900,7 @@ class MainWindow(QMainWindow):
         act(m, tr("Cronologia"), lambda: self.tabs.setCurrentIndex(1), "Ctrl+2")
         act(m, tr("Pull request"), lambda: self.tabs.setCurrentIndex(2), "Ctrl+3")
         act(m, tr("Issue"), lambda: self.tabs.setCurrentIndex(3), "Ctrl+4")
+        act(m, "Actions", lambda: self.tabs.setCurrentIndex(4), "Ctrl+5")
         act(m, tr("Aggiorna"), lambda: self.refresh(True), "F5")
         m = mb.addMenu(tr("&Repository"))
         act(m, tr("Fetch"), lambda: self.net_op("fetch"), "Ctrl+Shift+T")
@@ -2604,6 +2672,8 @@ class MainWindow(QMainWindow):
             self.load_prs()
         elif i == 3:
             self.load_issues()
+        elif i == 4:
+            self.load_actions()
 
     @staticmethod
     def _graph_lanes(commits):
@@ -2672,6 +2742,10 @@ class MainWindow(QMainWindow):
             it.setHidden(t not in txt)
 
     def on_commit_sel(self, cur, _):
+        sel = self.hist.selectedItems()
+        if len(sel) == 2:
+            self.diff_commits(sel)
+            return
         self.commit_files.clear()
         self.hstack.setCurrentWidget(self.hdiff)
         self.hdiff.show_diff("")
@@ -2711,6 +2785,25 @@ class MainWindow(QMainWindow):
             self.commit_files.addItem(it)
         self.commit_files.setCurrentRow(0)
 
+    def diff_commits(self, items):
+        """Mostra il diff tra due commit selezionati (Ctrl+clic).
+
+        Il diff va dal commit più vecchio al più recente secondo
+        l'ordine del log (le righe più in alto sono le più recenti).
+        """
+        rows = sorted(self.hist.indexOfTopLevelItem(x) for x in items)
+        if rows[0] < 0 or rows[1] < 0:
+            return
+        newer = self.hist.topLevelItem(rows[0]).data(0, UR)
+        older = self.hist.topLevelItem(rows[1]).data(0, UR)
+        self.commit_files.clear()
+        self.hstack.setCurrentWidget(self.hdiff)
+        self.commit_info.setPlainText(
+            tr("Diff {a}..{b}").format(a=older["hash"][:8], b=newer["hash"][:8]))
+        self.hdiff.show_diff(
+            self.repo.o("diff", older["hash"], newer["hash"], check=False)
+            or tr("(nessuna differenza testuale)"))
+
     def on_commit_file(self, cur, _):
         c = self.hist.currentItem()
         if not cur or not c:
@@ -2734,9 +2827,13 @@ class MainWindow(QMainWindow):
         it = self.hist.itemAt(pos)
         if not it:
             return
+        sel = self.hist.selectedItems()
         c = it.data(0, UR)
         h = c["hash"]
         m = QMenu(self)
+        if len(sel) == 2:
+            m.addAction(tr("Diff tra i due commit"), lambda: self.diff_commits(sel))
+            m.addSeparator()
         m.addAction(tr("Copia SHA"), lambda: QApplication.clipboard().setText(h))
         m.addAction(tr("Crea branch da qui…"), lambda: self.commit_branch(h))
         m.addAction(tr("Crea tag…"), lambda: self.commit_tag(h))
@@ -2928,9 +3025,31 @@ class MainWindow(QMainWindow):
             self.issue_tree.addTopLevelItem(it)
         self.issue_info.setText(tr("{n} issue").format(n=len(issues)))
 
+    @staticmethod
+    def _reactions_text(reactions):
+        """Riassume le reazioni come ``emoji ×n``."""
+        counts = {}
+        for r in reactions:
+            k = r.get("content", "")
+            counts[k] = counts.get(k, 0) + 1
+        return "   ".join(f"{REACTIONS.get(k, k)} ×{n}"
+                          for k, n in counts.items())
+
+    @staticmethod
+    def _fetch_reactions(s, num, comment_id=None):
+        """GET reazioni di un'issue o di un suo commento (mai raise)."""
+        path = (f"/repos/{s[0]}/{s[1]}/issues/comments/{comment_id}/reactions"
+                if comment_id else
+                f"/repos/{s[0]}/{s[1]}/issues/{num}/reactions")
+        try:
+            return api("GET", path) or []
+        except ApiError:
+            return []
+
     def issue_selected(self, cur, _):
         if not cur:
             self.issue_body.setPlainText("")
+            self.issue_comments = []
             return
         i = cur.data(0, UR)
         s = self.slug()
@@ -2939,21 +3058,35 @@ class MainWindow(QMainWindow):
             return
         num = i["number"]
 
-        def merge(comments):
-            """Accoda i commenti sotto il corpo dell'issue."""
+        def work():
+            """Scarica commenti e relative reazioni (thread worker)."""
+            comments = api_paged(
+                f"/repos/{s[0]}/{s[1]}/issues/{num}/comments")
+            for c in comments:
+                c["_reactions"] = self._fetch_reactions(s, num, c["id"])
+            return comments, self._fetch_reactions(s, num)
+
+        def merge(res):
+            comments, issue_reactions = res
             # ignora se nel frattempo è cambiata la selezione
             sel = self.issue_tree.currentItem()
             if not sel or sel.data(0, UR).get("number") != num:
                 return
+            self.issue_comments = comments
             txt = self.issue_body.toPlainText()
-            for c in comments or []:
+            if issue_reactions:
+                txt += ("\n\n" + tr("Reazioni: {r}")
+                        .format(r=self._reactions_text(issue_reactions)))
+            for idx, c in enumerate(comments, 1):
                 when = (c.get("created_at") or "")[:10]
-                txt += (f"\n\n──── {c['user']['login']} · {when} ────\n"
+                txt += (f"\n\n──── #{idx} {c['user']['login']} · {when} ────\n"
                         + (c.get("body") or ""))
+                if c.get("_reactions"):
+                    txt += ("\n" + tr("Reazioni: {r}")
+                            .format(r=self._reactions_text(c["_reactions"])))
             self.issue_body.setPlainText(txt)
 
-        self.run_async(lambda: api_paged(f"/repos/{s[0]}/{s[1]}/issues/{num}/comments"),
-                       merge, block=False)
+        self.run_async(work, merge, block=False)
 
     def cur_issue(self):
         it = self.issue_tree.currentItem()
@@ -2972,15 +3105,55 @@ class MainWindow(QMainWindow):
         s = self.slug()
         if not i or not s:
             return
-        body, ok = QInputDialog.getMultiLineText(
-            self, tr("Nuovo commento"), tr("Testo del commento:"))
-        if not ok or not body.strip():
-            return
+
+        def open_dlg(users):
+            """Apre il dialog commento con i collaboratori per @menzioni."""
+            logins = [u["login"] for u in users or []]
+            d = CommentDialog(self, logins)
+            if not d.exec() or not d.body.toPlainText().strip():
+                return
+            body = d.body.toPlainText()
+            self.run_async(
+                lambda: api("POST",
+                            f"/repos/{s[0]}/{s[1]}/issues/{i['number']}/comments",
+                            {"body": body}),
+                lambda _: self.issue_selected(self.issue_tree.currentItem(), None),
+                msg=tr("Invio commento…"))
+
         self.run_async(
-            lambda: api("POST", f"/repos/{s[0]}/{s[1]}/issues/{i['number']}/comments",
-                        {"body": body}),
+            lambda: api_paged(f"/repos/{s[0]}/{s[1]}/collaborators"),
+            open_dlg, lambda e: open_dlg([]), block=False)
+
+    def issue_react(self):
+        i = self.cur_issue()
+        s = self.slug()
+        if not i or not s:
+            return
+        # bersagli possibili: l'issue stessa o uno dei suoi commenti
+        targets = [(tr("Issue #{n}").format(n=i["number"]), None)]
+        for idx, c in enumerate(getattr(self, "issue_comments", []) or [], 1):
+            first = (c.get("body") or "").splitlines()
+            preview = first[0][:60] if first else ""
+            targets.append(
+                (tr("Commento {n} — {p}").format(n=idx, p=preview), c["id"]))
+        labels = [t[0] for t in targets]
+        choice, ok = QInputDialog.getItem(
+            self, tr("Aggiungi reazione"), tr("Su:"), labels, 0, False)
+        if not ok:
+            return
+        emoji = [f"{e} {k}" for k, e in REACTIONS.items()]
+        pick, ok = QInputDialog.getItem(
+            self, tr("Aggiungi reazione"), tr("Reazione:"), emoji, 0, False)
+        if not ok:
+            return
+        content = pick.rsplit(" ", 1)[-1]
+        cid = targets[labels.index(choice)][1]
+        path = (f"/repos/{s[0]}/{s[1]}/issues/comments/{cid}/reactions"
+                if cid else f"/repos/{s[0]}/{s[1]}/issues/{i['number']}/reactions")
+        self.run_async(
+            lambda: api("POST", path, {"content": content}),
             lambda _: self.issue_selected(self.issue_tree.currentItem(), None),
-            msg=tr("Invio commento…"))
+            msg=tr("Invio reazione…"))
 
     def issue_assign(self):
         i = self.cur_issue()
@@ -3021,6 +3194,93 @@ class MainWindow(QMainWindow):
         data = {"title": d.title.text().strip(), "body": d.body.toPlainText()}
         self.run_async(lambda: api("POST", f"/repos/{s[0]}/{s[1]}/issues", data),
                        lambda _: self.load_issues(), msg=tr("Creazione issue…"))
+
+    # ------------------------------------------------------------ actions (CI/CD)
+    def load_actions(self):
+        self.act_tree.clear()
+        s = self.slug()
+        if not self.repo or not s:
+            self.act_info.setText(tr("Il repository non ha un remote Gitea."))
+            return
+        if not self.need_server(silent=True):
+            self.act_info.setText(tr("Configura server e token in File > Opzioni."))
+            return
+        o, n = s
+        self.act_info.setText(tr("Caricamento…"))
+
+        def work():
+            res = api("GET", f"/repos/{o}/{n}/actions/tasks",
+                      params={"limit": 50})
+            if isinstance(res, dict):
+                for k in ("workflow_runs", "data", "runs", "tasks"):
+                    if isinstance(res.get(k), list):
+                        return res[k]
+                return []
+            return res or []
+
+        self.run_async(work, self.fill_actions,
+                       lambda e: self.act_info.setText(
+                           tr("Actions non disponibili: {e}").format(e=e)),
+                       block=False)
+
+    def fill_actions(self, runs):
+        self.act_tree.clear()
+        for r in runs:
+            status = r.get("status") or r.get("conclusion") or ""
+            it = QTreeWidgetItem([
+                str(r.get("run_number") or r.get("id") or ""),
+                r.get("display_title") or r.get("name") or "",
+                str(r.get("workflow_id") or r.get("workflow_name") or ""),
+                r.get("head_branch") or "",
+                r.get("event") or "",
+                status,
+                (r.get("updated_at") or r.get("created_at") or "")[:16]
+                .replace("T", " ")])
+            it.setData(0, UR, r)
+            self.act_tree.addTopLevelItem(it)
+        self.act_info.setText(tr("{n} run").format(n=len(runs)))
+
+    def action_open(self):
+        it = self.act_tree.currentItem()
+        url = it.data(0, UR).get("html_url") if it else ""
+        if url:
+            QDesktopServices.openUrl(QUrl(url))
+        else:
+            base = self.repo_web_url()
+            if base:
+                QDesktopServices.openUrl(QUrl(base + "/actions"))
+
+    def run_workflow(self):
+        s = self.slug()
+        if not self.repo or not s or not self.need_server():
+            return
+
+        def pick(wfs):
+            """Sceglie il workflow e il ref, poi invia il dispatch."""
+            if not wfs:
+                QMessageBox.information(
+                    self, APP,
+                    tr("Nessun workflow trovato (o Actions non abilitate)."))
+                return
+            names = [w.get("path") or w.get("name") or "" for w in wfs]
+            wf, ok = QInputDialog.getItem(
+                self, tr("Esegui workflow"), tr("Workflow:"), names, 0, False)
+            if not ok or not wf:
+                return
+            ref, ok = QInputDialog.getText(
+                self, tr("Esegui workflow"), tr("Branch/ref:"),
+                text=self.repo.branch())
+            if not ok or not ref.strip():
+                return
+            self.run_async(
+                lambda: api("POST",
+                            f"/repos/{s[0]}/{s[1]}/actions/workflows/{wf}/dispatches",
+                            {"ref": ref.strip()}),
+                lambda _: self.load_actions(), msg=tr("Avvio workflow…"))
+
+        self.run_async(
+            lambda: api_paged(f"/repos/{s[0]}/{s[1]}/actions/workflows"),
+            pick, block=False)
 
     # ------------------------------------------------------------ varie
     def open_settings(self):
