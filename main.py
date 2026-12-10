@@ -9,18 +9,22 @@ Avvio     : python main.py
 """
 from __future__ import annotations
 
+import http.server
 import json
 import os
 import re
+import secrets
 import ssl
 import subprocess
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
 
-from PySide6.QtCore import (QEvent, QObject, QRunnable, QSettings, QThreadPool,
-                            QTimer, QUrl, Qt, Signal, Slot)
+from PySide6.QtCore import (QEvent, QObject, QPoint, QRect, QRunnable,
+                            QSettings, QThreadPool, QTimer, QUrl, Qt,
+                            Signal, Slot)
 from PySide6.QtGui import (QAction, QColor, QDesktopServices, QFont, QIcon,
                            QKeySequence, QPainter, QPalette, QPixmap,
                            QSyntaxHighlighter, QTextCharFormat)
@@ -28,9 +32,9 @@ from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDockWidget, QFileDialog,
     QFormLayout, QFrame, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
-    QPlainTextEdit, QProgressBar, QPushButton, QSplitter, QStackedWidget,
-    QTabWidget, QToolBar, QToolButton, QTreeWidget, QTreeWidgetItem,
-    QVBoxLayout, QWidget, QSizePolicy)
+    QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSplitter,
+    QStackedWidget, QStyledItemDelegate, QTabWidget, QToolBar, QToolButton,
+    QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QSizePolicy)
 
 from about import AboutDialog
 from lang.language_manager import LanguageManager
@@ -43,8 +47,12 @@ except Exception:  # keyring è opzionale
 
 APP = "Gitea Desktop"
 UR = Qt.ItemDataRole.UserRole
+GR = UR + 1  # ruolo per i dati del grafo dei branch
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 CONFLICT_CODES = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
+IMG_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg", ".ico"}
+GRAPH_COLORS = ("#58a6ff", "#f0883e", "#3fb950", "#d2a8ff", "#ff7b72",
+                "#e3b341", "#76e3ea", "#f778ba")
 
 # ----------------------------------------------------------------------------
 # Configurazione
@@ -136,6 +144,45 @@ def run_git(args, cwd=None, network=False, check=True, input=None):
     if check and p.returncode != 0:
         raise GitError((err or out).strip() or f"git {args[0]} non riuscito")
     return p.returncode, out, err
+
+
+def run_git_raw(args, cwd=None):
+    """Esegue git restituendo stdout come bytes (per file binari)."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never",
+               GIT_LITERAL_PATHSPECS="1")
+    try:
+        p = subprocess.run(["git"] + list(args), cwd=cwd, capture_output=True,
+                           env=env, creationflags=NO_WINDOW)
+    except FileNotFoundError:
+        raise GitError("Git non trovato. Installa Git for Windows e riavvia l'app.")
+    return p.returncode, p.stdout
+
+
+def is_image(path):
+    """True se il path ha un'estensione immagine visualizzabile."""
+    return os.path.splitext(path)[1].lower() in IMG_EXTS
+
+
+def parse_hunks(diff_text):
+    """Divide un diff unificato in (header, [hunk, ...]).
+
+    L'header comprende tutte le righe prima del primo ``@@``; ogni hunk
+    inizia con la riga ``@@``. Restituisce ("", []) se non ci sono hunk.
+    """
+    lines = diff_text.splitlines(keepends=True)
+    header, hunks, cur = [], [], []
+    for line in lines:
+        if line.startswith("@@"):
+            if cur:
+                hunks.append("".join(cur))
+            cur = [line]
+        elif cur:
+            cur.append(line)
+        else:
+            header.append(line)
+    if cur:
+        hunks.append("".join(cur))
+    return "".join(header), hunks
 
 
 class Repo:
