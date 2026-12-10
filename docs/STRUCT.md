@@ -38,8 +38,13 @@ GiteaDesktop/
 ├── INST/                   # Installazione e compilazione
 │   ├── compile.py          # Compilazione standalone con Nuitka
 │   ├── sign.py             # Firma Authenticode dell'eseguibile (signtool)
+│   ├── sign.md             # Istruzioni per la firma dell'eseguibile
 │   ├── clean_pycache.py    # Pulizia delle cartelle __pycache__
 │   └── requirements-build.txt  # Dipendenze di build
+│
+├── .github/                # Metadata GitHub
+│   ├── CODEOWNERS          # Proprietario del codice (@Nsfr750)
+│   └── FUNDING.yml         # Pulsante «Sponsor» (GitHub Sponsors, PayPal, sito)
 │
 ├── requirements.txt        # Dipendenze runtime e di sviluppo
 ├── README.md               # Documentazione principale
@@ -55,7 +60,7 @@ GiteaDesktop/
 
 | File | Ruolo |
 | ------ | ------ |
-| `main.py` | Entry point unico. Contiene la GUI (PySide6), il wrapper Git (`Repo`, `run_git`, `run_git_raw`), il client API Gitea (`api`, `api_paged`), le quattro schede (Modifiche, Cronologia, Pull request, Issue), lo staging per hunk, l'anteprima immagini, il grafo dei branch, i co-autori, i submodule e il login OAuth2. |
+| `main.py` | Entry point unico. Contiene la GUI (PySide6), il wrapper Git (`Repo`, `run_git`, `run_git_raw`), il client API Gitea (`api`, `api_paged`), le cinque schede (Modifiche, Cronologia, Pull request, Issue, Actions), lo staging per hunk, l'anteprima immagini, il grafo dei branch, i co-autori, i submodule, il login OAuth2, le notifiche, il grafico contributori, il server webhook, la gestione tag, la ricerca nei diff (`DiffPane`) e il controllo conflitti pre-merge (`merge-tree`). |
 | `version.py` | `__version__` e metadati (`__author__`, `__copyright__`, …) secondo Semantic Versioning 2.0.0. |
 | `update.py` | Confronta `__version__` con l'ultima release su GitHub (`Nsfr750/GiteaDesktop`) e mostra il risultato; chiamato dal menu Info. |
 

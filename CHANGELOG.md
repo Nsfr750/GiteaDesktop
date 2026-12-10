@@ -6,6 +6,34 @@ Tutte le modifiche rilevanti a questo progetto saranno documentate in questo fil
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/),
 e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it/).
 
+## [1.1.0] - 2026-12-10
+
+### Aggiunto
+
+- Dialog «Notifiche Gitea» (`Repository → Notifiche…`): elenco delle
+  notifiche con stato letto/non letto (grassetto), apertura nel browser,
+  marcatura singola (`PATCH /notifications/threads/{id}`) o globale
+  (`PUT /notifications`) come letta.
+- Dialog «Contributi per autore» (`Repository → Contributori…`):
+  grafico a barre orizzontali dei commit per autore basato su
+  `git shortlog -sne --all` (widget custom `ContribChart`).
+- Webhook Gitea (`Repository → Webhook…`): server HTTP locale
+  (`ThreadingHTTPServer`) che provoca un refresh automatico alla
+  ricezione di un evento push; verifica opzionale della firma HMAC
+  `X-Gitea-Signature`; registrazione del webhook sul repository via API
+  (`POST /repos/{o}/{r}/hooks`).
+- Gestione tag (`Repository → Tag…` e «Gestisci tag…» nel menu
+  contestuale della Cronologia): elenco con commit e messaggio,
+  creazione annotata o leggera, eliminazione locale e remota, push
+  singolo o di tutti i tag.
+- Ricerca full-text nei diff con `Ctrl+F` (`DiffPane`): evidenziazione
+  di tutte le occorrenze, conteggio e navigazione
+  precedente/successiva; attiva in Modifiche, Cronologia, Stash e
+  staging per hunk.
+- Controllo conflitti preventivo prima del merge: dry-run con
+  `git merge-tree --write-tree` (git ≥ 2.38) che elenca i file in
+  conflitto nella conferma (`Repo.merge_conflicts`).
+
 ## [1.0.0] - 2026-12-10
 
 ### Aggiunto

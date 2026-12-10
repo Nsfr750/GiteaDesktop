@@ -3,7 +3,7 @@
 A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-file PySide6 application that covers the everyday Git workflow — clone, commit, branch, merge, stash — plus native Gitea integration for repositories and pull requests.
 
 **Current Version:**
-[![GitHub release](https://img.shields.io/badge/release-v1.0.0-green)](https://github.com/Nsfr750/GiteaDesktop)
+[![GitHub release](https://img.shields.io/badge/release-v1.1.0-green)](https://github.com/Nsfr750/GiteaDesktop)
 [![Python Versions](https://img.shields.io/badge/python-3.10%20|%203.11%20|%203.12%20|%203.13-blue)](https://www.python.org/)
 [![GUI](https://img.shields.io/badge/GUI-PySide6-blue)](https://pypi.org/project/PySide6/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
@@ -67,6 +67,21 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 - List workflow runs (title, workflow, branch, event, status)
 - Manual `workflow_dispatch` run with ref picker, open runs in the browser
 
+### 🔔 Notifications & Webhooks
+
+- **Notifications** (`Repository → Notifications…`): list unread/read, open in browser, mark one or all as read
+- **Webhook listener** (`Repository → Webhook…`): local HTTP server that refreshes the app on push events; optional HMAC secret (`X-Gitea-Signature`); register the webhook on the repo via API
+
+### 🏷️ Tags & Contributors
+
+- **Tag manager** (`Repository → Tags…` or the History context menu): list, create annotated/lightweight tags, delete locally and remotely, push one or all
+- **Contributors chart** (`Repository → Contributors…`): horizontal bar chart of commits per author (`git shortlog -sne --all`)
+
+### 🔎 Search & merge safety
+
+- **Full-text diff search** — Ctrl+F in any diff panel (Changes, History, Stash, hunk staging) highlights all matches with next/previous navigation
+- **Pre-merge conflict check** — `git merge-tree --write-tree` dry-run (git ≥ 2.38) lists conflicting files before you merge
+
 ### 📂 Submodules & LFS
 
 - Submodule manager (`Repository → Submodules…`): status list, add, recursive update, sync, open folder, deinitialize
@@ -115,6 +130,7 @@ A GitHub Desktop–style Git client for self-hosted **Gitea** servers. Single-fi
 | `Ctrl+Shift+N` | New branch |
 | `Ctrl+Shift+M` | Merge into current branch |
 | `Ctrl+R` | Create pull request |
+| `Ctrl+F` | Search in diff |
 | `Ctrl+Shift+F` | Show in Explorer |
 | ``Ctrl+` `` | Open terminal |
 | `Ctrl+Shift+A` | Open in external editor |

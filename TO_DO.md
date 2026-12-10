@@ -6,12 +6,9 @@ Nessun compito in corso.
 
 ## Pianificato
 
-- [ ] Notifiche Gitea (elenco e marcatura come lette)
-- [ ] Grafico dei contributi per autore
-- [ ] Integrazione webhook Gitea per refresh automatico
-- [ ] Tag management dalla Cronologia (elenco, elimina, push)
-- [ ] Ricerca full-text nei diff e nella cronologia
-- [ ] Controllo conflitti prima del merge (merge-tree dry-run)
+- [ ] Blame/annotate per file nella Cronologia
+- [ ] Cherry-pick interattivo multi-commit
+- [ ] Elenco release Gitea (scarica asset, crea release)
 
 ## Fatto
 
@@ -57,3 +54,12 @@ Nessun compito in corso.
 - [x] Scheda Actions (CI/CD): run, workflow_dispatch, apri nel browser
 - [x] `docs/STRUCT.md` con la struttura del progetto
 - [x] `INST/sign.md` con le istruzioni per la firma dell'eseguibile
+- [x] Notifiche Gitea (`Repository → Notifiche…`): elenco e marcatura lette
+- [x] Grafico dei contributi per autore (`Repository → Contributori…`)
+- [x] Webhook Gitea per refresh automatico (`Repository → Webhook…`,
+      verifica firma HMAC, registrazione via API)
+- [x] Gestione tag (`Repository → Tag…` + menu Cronologia): elenco, crea,
+      elimina locale/remoto, push
+- [x] Ricerca full-text nei diff (Ctrl+F) in tutti i pannelli diff
+- [x] Controllo conflitti prima del merge (`git merge-tree --write-tree`,
+      git ≥ 2.38)

@@ -15,9 +15,13 @@ import os
 import re
 import secrets
 import ssl
+import hashlib
+import hmac
+import socket
 import subprocess
 import sys
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,13 +31,15 @@ from PySide6.QtCore import (QEvent, QObject, QPoint, QRect, QRunnable,
                             Signal, Slot)
 from PySide6.QtGui import (QAction, QColor, QDesktopServices, QFont, QIcon,
                            QKeySequence, QPainter, QPalette, QPixmap,
-                           QSyntaxHighlighter, QTextCharFormat)
+                           QShortcut, QSyntaxHighlighter, QTextCharFormat,
+                           QTextCursor, QTextDocument)
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDockWidget, QFileDialog,
     QFormLayout, QFrame, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
-    QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSplitter,
-    QStackedWidget, QStyledItemDelegate, QTabWidget, QToolBar, QToolButton,
+    QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSpinBox,
+    QSplitter, QStackedWidget, QStyledItemDelegate, QTabWidget, QTextEdit,
+    QToolBar, QToolButton,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QSizePolicy)
 
 import logger
@@ -267,6 +273,30 @@ class Repo:
         b, a = o.split()
         return int(a), int(b)
 
+    def git_version(self):
+        """Versione di git come tupla ``(major, minor)``; ``None`` se ignota."""
+        o = self.o("version", check=False)
+        m = re.search(r"(\d+)\.(\d+)", o)
+        return (int(m.group(1)), int(m.group(2))) if m else None
+
+    def merge_conflicts(self, other):
+        """File che confliggono unendo ``other`` in HEAD (merge-tree dry-run).
+
+        Restituisce la lista dei path in conflitto (vuota = merge pulito)
+        oppure ``None`` se il git installato non supporta
+        ``merge-tree --write-tree`` (< 2.38) e la verifica non è possibile.
+        """
+        v = self.git_version()
+        if not v or v < (2, 38):
+            return None
+        rc, o, _ = self.g("merge-tree", "--write-tree", "--name-only",
+                          "--no-messages", "HEAD", other, check=False)
+        if rc == 128:  # comando non supportato/errore interno
+            return None
+        # output: 1a riga = OID dell'albero; righe successive = path in conflitto
+        paths = [l.strip() for l in o.splitlines()[1:] if l.strip()]
+        return paths if rc != 0 else []
+
     def remote_name(self):
         rc, o, _ = self.g("remote", check=False)
         names = o.split()
@@ -498,6 +528,103 @@ class DiffView(QPlainTextEdit):
 
     def show_diff(self, text):
         self.setPlainText(text)
+
+
+class DiffPane(QWidget):
+    """``DiffView`` con barra di ricerca full-text (Ctrl+F).
+
+    Evidenzia tutte le occorrenze nel documento; Invio/«Successivo»
+    porta alla corrispondenza seguente, Maiusc+Invio alla precedente.
+    Espone ``show_diff`` come il ``DiffView`` interno (``.view``).
+    """
+
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        self.view = DiffView()
+        self.bar = QWidget()
+        self.bar.hide()
+        bl = QHBoxLayout(self.bar)
+        bl.setContentsMargins(6, 3, 6, 3)
+        self.find_edit = QLineEdit(placeholderText=tr("Cerca nel diff…"))
+        self.find_edit.setClearButtonEnabled(True)
+        self.find_edit.textChanged.connect(self.highlight)
+        self.find_edit.returnPressed.connect(self.find_next)
+        self.count_lbl = QLabel("")
+        prev_b = QPushButton("↑")
+        prev_b.setFixedWidth(30)
+        prev_b.setToolTip(tr("Precedente"))
+        prev_b.clicked.connect(self.find_prev)
+        next_b = QPushButton("↓")
+        next_b.setFixedWidth(30)
+        next_b.setToolTip(tr("Successivo"))
+        next_b.clicked.connect(self.find_next)
+        x_b = QPushButton("✕")
+        x_b.setFixedWidth(30)
+        x_b.clicked.connect(self.hide_find)
+        bl.addWidget(QLabel(tr("Trova:")))
+        bl.addWidget(self.find_edit, 1)
+        bl.addWidget(self.count_lbl)
+        bl.addWidget(prev_b)
+        bl.addWidget(next_b)
+        bl.addWidget(x_b)
+        lay.addWidget(self.bar)
+        lay.addWidget(self.view, 1)
+        QShortcut(QKeySequence.StandardKey.Find, self.view, self.show_find)
+        QShortcut(QKeySequence("Esc"), self.find_edit, self.hide_find)
+
+    def show_diff(self, text):
+        self.view.show_diff(text)
+        self.highlight(self.find_edit.text())
+
+    def show_find(self):
+        self.bar.show()
+        self.find_edit.setFocus()
+        self.find_edit.selectAll()
+
+    def hide_find(self):
+        self.bar.hide()
+        self.highlight("")
+        self.view.setFocus()
+
+    def highlight(self, text):
+        """Evidenzia tutte le occorrenze di ``text`` nel diff."""
+        sels = []
+        n = 0
+        if text:
+            fmt = QTextCharFormat()
+            fmt.setBackground(QColor(227, 179, 65, 70))
+            cur = QTextCursor(self.view.document())
+            cur.movePosition(QTextCursor.MoveOperation.Start)
+            while True:
+                cur = self.view.document().find(text, cur)
+                if cur.isNull():
+                    break
+                s = QTextEdit.ExtraSelection()
+                s.format = fmt
+                s.cursor = cur
+                sels.append(s)
+                n += 1
+                if n > 5000:
+                    break
+        self.count_lbl.setText(str(n) if text else "")
+        self.view.setExtraSelections(sels)
+
+    def find_next(self):
+        t = self.find_edit.text()
+        if t:
+            if not self.view.find(t):
+                self.view.moveCursor(QTextCursor.MoveOperation.Start)
+                self.view.find(t)
+
+    def find_prev(self):
+        t = self.find_edit.text()
+        if t:
+            if not self.view.find(t, QTextDocument.FindFlag.FindBackward):
+                self.view.moveCursor(QTextCursor.MoveOperation.End)
+                self.view.find(t, QTextDocument.FindFlag.FindBackward)
 
 
 class ImageDiff(QWidget):
@@ -1121,7 +1248,7 @@ class StashDialog(QDialog):
         sp = QSplitter(Qt.Orientation.Vertical)
         self.listw = QListWidget()
         self.listw.currentItemChanged.connect(self.preview)
-        self.diff = DiffView()
+        self.diff = DiffPane()
         sp.addWidget(self.listw)
         sp.addWidget(self.diff)
         lay.addWidget(sp)
@@ -1201,7 +1328,7 @@ class HunkStageDialog(QDialog):
             it.setData(UR, h)
             it.setToolTip(tr("Hunk {n}").format(n=i + 1))
             self.listw.addItem(it)
-        self.diff = DiffView()
+        self.diff = DiffPane()
         sp.addWidget(self.listw)
         sp.addWidget(self.diff)
         sp.setSizes([200, 400])
@@ -1411,6 +1538,450 @@ class LfsDialog(QDialog):
         QMessageBox.information(self, tr("Ambiente Git LFS"), out or "—")
 
 
+class NotificationsDialog(QDialog):
+    """Notifiche Gitea: elenco, apertura nel browser, marcatura come lette.
+
+    Le chiamate API sono delegate a ``win.run_async`` così il dialogo
+    resta reattivo; ``win`` deve essere la ``MainWindow``.
+    """
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.win = win
+        self.setWindowTitle(tr("Notifiche Gitea"))
+        self.resize(760, 480)
+        lay = QVBoxLayout(self)
+        self.info = QLabel(tr("Caricamento…"))
+        lay.addWidget(self.info)
+        self.tree = QTreeWidget()
+        self.tree.setHeaderLabels([tr("Tipo"), tr("Titolo"), tr("Repository"), tr("Aggiornata")])
+        self.tree.setRootIsDecorated(False)
+        self.tree.setColumnWidth(1, 330)
+        self.tree.setColumnWidth(2, 200)
+        self.tree.itemDoubleClicked.connect(lambda *_: self.open_sel())
+        lay.addWidget(self.tree, 1)
+        row = QHBoxLayout()
+        for text, fn in ((tr("Aggiorna"), self.load),
+                         (tr("Apri nel browser"), self.open_sel),
+                         (tr("Segna come letta"), self.mark_one),
+                         (tr("Segna tutte come lette"), self.mark_all)):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        row.addStretch()
+        c = QPushButton(tr("Chiudi"))
+        c.setStyleSheet("background:#c0392b;color:white;padding:4px 14px;")
+        c.clicked.connect(self.accept)
+        row.addWidget(c)
+        lay.addLayout(row)
+        self.load()
+
+    def load(self):
+        self.info.setText(tr("Caricamento…"))
+        self.win.run_async(lambda: api_paged("/notifications"),
+                           self.fill, self._fail, block=False)
+
+    def _fail(self, e):
+        self.info.setText(str(e))
+
+    def fill(self, items):
+        self.tree.clear()
+        for n in items or []:
+            subj = n.get("subject") or {}
+            repo = (n.get("repository") or {}).get("full_name", "")
+            date = (n.get("updated_at") or "")[:16].replace("T", " ")
+            it = QTreeWidgetItem([subj.get("type", "?"), subj.get("title", ""),
+                                  repo, date])
+            it.setData(0, UR, n)
+            if n.get("unread"):
+                f = it.font(1)
+                f.setBold(True)
+                for col in range(4):
+                    it.setFont(col, f)
+            self.tree.addTopLevelItem(it)
+        n_un = sum(1 for n in items or [] if n.get("unread"))
+        self.info.setText(tr("{n} notifiche, {u} non lette").format(
+            n=len(items or []), u=n_un))
+
+    def _sel(self):
+        it = self.tree.currentItem()
+        return it.data(0, UR) if it else None
+
+    @staticmethod
+    def _html_url(n):
+        """URL web della risorsa notificata (subject.html_url o derivato)."""
+        subj = n.get("subject") or {}
+        if subj.get("html_url"):
+            return subj["html_url"]
+        u = subj.get("url", "")
+        srv = cfg("server", "").rstrip("/")
+        api_base = srv + "/api/v1/repos"
+        if u.startswith(api_base):
+            return srv + u[len(api_base):]
+        return (n.get("repository") or {}).get("html_url", "")
+
+    def open_sel(self):
+        n = self._sel()
+        if not n:
+            return
+        u = self._html_url(n)
+        if u:
+            QDesktopServices.openUrl(QUrl(u))
+
+    def mark_one(self):
+        n = self._sel()
+        if not n:
+            return
+        tid = n["id"]
+        self.win.run_async(lambda: api("PATCH", f"/notifications/threads/{tid}"),
+                           lambda _: self.load(), self._fail, block=False)
+
+    def mark_all(self):
+        self.win.run_async(lambda: api("PUT", "/notifications",
+                                       params={"all": "true"}),
+                           lambda _: self.load(), self._fail, block=False)
+
+
+class ContribChart(QWidget):
+    """Grafico a barre orizzontali dei commit per autore."""
+
+    def __init__(self):
+        super().__init__()
+        self.data = []  # [(nome, count)]
+        self.setMinimumHeight(160)
+
+    def set_data(self, data):
+        self.data = data
+        self.setMinimumHeight(max(160, len(data) * 28 + 30))
+        self.update()
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pal = self.palette()
+        fg = pal.color(QPalette.ColorRole.Text)
+        base = pal.color(QPalette.ColorRole.Base)
+        p.setPen(fg)
+        if not self.data:
+            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
+                       tr("(nessun dato)"))
+            return
+        top = 10
+        row_h = 26
+        name_w = max(p.fontMetrics().horizontalAdvance(n) for n, _ in self.data) + 12
+        cnt_w = 50
+        bar_w = self.width() - name_w - cnt_w - 16
+        mx = max(c for _, c in self.data) or 1
+        for i, (name, cnt) in enumerate(self.data):
+            y = top + i * row_h
+            p.setPen(fg)
+            p.drawText(QRect(4, y, name_w - 8, row_h - 6),
+                       Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                       name)
+            w = max(2, int(bar_w * cnt / mx))
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(GRAPH_COLORS[i % len(GRAPH_COLORS)]))
+            p.drawRoundedRect(name_w, y + 2, w, row_h - 10, 3, 3)
+            p.setPen(fg)
+            p.drawText(QRect(name_w + w + 6, y, cnt_w, row_h - 6),
+                       Qt.AlignmentFlag.AlignVCenter, str(cnt))
+        p.end()
+
+
+class ContributorsDialog(QDialog):
+    """Grafico dei contributi (commit) per autore del repository corrente."""
+
+    def __init__(self, parent, repo):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Contributi per autore"))
+        self.resize(640, 480)
+        lay = QVBoxLayout(self)
+        self.info = QLabel("")
+        lay.addWidget(self.info)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        self.chart = ContribChart()
+        scroll.setWidget(self.chart)
+        lay.addWidget(scroll, 1)
+        row = QHBoxLayout()
+        row.addStretch()
+        c = QPushButton(tr("Chiudi"))
+        c.setStyleSheet("background:#c0392b;color:white;padding:4px 14px;")
+        c.clicked.connect(self.accept)
+        row.addWidget(c)
+        lay.addLayout(row)
+        out = repo.o("shortlog", "-sne", "--all", "HEAD", check=False)
+        data = []
+        for line in out.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            cnt, _, name = line.partition("\t")
+            name = re.sub(r"\s*<[^>]*>", "", name).strip()
+            try:
+                data.append((name or "?", int(cnt.strip())))
+            except ValueError:
+                continue
+        data.sort(key=lambda t: -t[1])
+        self.chart.set_data(data)
+        tot = sum(c for _, c in data)
+        self.info.setText(tr("{a} autori, {n} commit totali").format(
+            a=len(data), n=tot))
+
+
+class TagDialog(QDialog):
+    """Gestione dei tag del repository: elenco, creazione, elimina, push."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.win, self.repo = win, win.repo
+        self.setWindowTitle(tr("Gestione tag"))
+        self.resize(620, 420)
+        lay = QVBoxLayout(self)
+        self.tree = QTreeWidget()
+        self.tree.setHeaderLabels([tr("Tag"), tr("Commit"), tr("Messaggio")])
+        self.tree.setRootIsDecorated(False)
+        self.tree.setColumnWidth(0, 160)
+        self.tree.setColumnWidth(1, 90)
+        lay.addWidget(self.tree, 1)
+        row = QHBoxLayout()
+        for text, fn in ((tr("Nuovo tag…"), self.new_tag),
+                         (tr("Elimina"), self.del_tag),
+                         (tr("Push tag"), self.push_tag),
+                         (tr("Push di tutti i tag"), self.push_all),
+                         (tr("Aggiorna"), self.load)):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        row.addStretch()
+        c = QPushButton(tr("Chiudi"))
+        c.setStyleSheet("background:#c0392b;color:white;padding:4px 14px;")
+        c.clicked.connect(self.accept)
+        row.addWidget(c)
+        lay.addLayout(row)
+        self.load()
+
+    def load(self):
+        self.tree.clear()
+        out = self.repo.o("tag", "--list",
+                          "--format=%(refname:short) %(objectname:short) %(subject)",
+                          check=False)
+        for line in out.splitlines():
+            parts = (line.split(" ", 2) + ["", "", ""])[:3]
+            it = QTreeWidgetItem(parts)
+            it.setData(0, UR, parts[0])
+            self.tree.addTopLevelItem(it)
+
+    def _sel(self):
+        it = self.tree.currentItem()
+        return it.data(0, UR) if it else None
+
+    def new_tag(self):
+        name, ok = QInputDialog.getText(self, tr("Nuovo tag"), tr("Nome del tag:"))
+        if not ok or not name.strip():
+            return
+        name = name.strip()
+        msg, ok = QInputDialog.getText(
+            self, tr("Nuovo tag"),
+            tr("Messaggio (vuoto = tag leggero):"))
+        if not ok:
+            return
+        try:
+            if msg.strip():
+                self.repo.g("tag", "-a", name, "-m", msg.strip())
+            else:
+                self.repo.g("tag", name)
+        except GitError as e:
+            QMessageBox.warning(self, APP, str(e))
+        self.load()
+
+    def del_tag(self):
+        name = self._sel()
+        if not name:
+            return
+        if not ask(self, tr("Eliminare il tag locale '{name}'?").format(name=name)):
+            return
+        try:
+            self.repo.g("tag", "-d", name)
+        except GitError as e:
+            QMessageBox.warning(self, APP, str(e))
+        rem = self.repo.remote_name()
+        if rem and ask(self, tr("Eliminare anche il tag '{name}' dal remoto '{rem}'?").format(
+                name=name, rem=rem)):
+            self.win.run_async(
+                lambda: self.repo.g("push", rem, ":refs/tags/" + name, network=True),
+                lambda _: self.load(), msg=tr("Eliminazione tag remoto…"))
+        self.load()
+
+    def push_tag(self):
+        name = self._sel()
+        rem = self.repo.remote_name()
+        if not name or not rem:
+            return
+        self.win.run_async(lambda: self.repo.g("push", rem, name, network=True),
+                           lambda _: None, msg=tr("Push del tag…"))
+
+    def push_all(self):
+        rem = self.repo.remote_name()
+        if rem:
+            self.win.run_async(lambda: self.repo.g("push", rem, "--tags", network=True),
+                               lambda _: None, msg=tr("Push dei tag…"))
+
+
+class WebhookDialog(QDialog):
+    """Server webhook locale per il refresh automatico del repository.
+
+    Riceve le notifiche ``push`` configurate in Gitea (Repository →
+    Settings → Webhooks) verso ``http://<questo-pc>:<porta>/`` e provoca
+    un ``refresh`` della finestra. Il server resta attivo in un thread
+    demone finché non viene fermato o l'app si chiude.
+    """
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.win = win
+        self.setWindowTitle(tr("Webhook Gitea"))
+        self.resize(560, 460)
+        lay = QVBoxLayout(self)
+        form = QFormLayout()
+        self.port = QSpinBox()
+        self.port.setRange(1024, 65535)
+        self.port.setValue(int(cfg("webhook_port", 8766)))
+        form.addRow(tr("Porta:"), self.port)
+        self.secret = QLineEdit(cfg("webhook_secret", ""))
+        self.secret.setEchoMode(QLineEdit.EchoMode.Password)
+        form.addRow(tr("Segreto (opz.):"), self.secret)
+        lay.addLayout(form)
+        ips = []
+        try:
+            ips.append(socket.gethostbyname(socket.gethostname()))
+        except OSError:
+            pass
+        ips.append("127.0.0.1")
+        self.url_lbl = QLabel()
+        self.url_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.url_lbl.setWordWrap(True)
+        lay.addWidget(self.url_lbl)
+        self.status_lbl = QLabel("")
+        lay.addWidget(self.status_lbl)
+        self.events = QPlainTextEdit()
+        self.events.setReadOnly(True)
+        lay.addWidget(QLabel(tr("Eventi ricevuti:")))
+        lay.addWidget(self.events, 1)
+        row = QHBoxLayout()
+        self.start_b = QPushButton(tr("Avvia"))
+        self.start_b.clicked.connect(self.start_srv)
+        self.stop_b = QPushButton(tr("Ferma"))
+        self.stop_b.clicked.connect(self.stop_srv)
+        row.addWidget(self.start_b)
+        row.addWidget(self.stop_b)
+        s = self.win.slug()
+        self.create_b = QPushButton(tr("Crea webhook sul repo…"))
+        self.create_b.setEnabled(bool(s))
+        self.create_b.setToolTip(tr("Registra il webhook su Gitea via API"))
+        self.create_b.clicked.connect(self.create_hook)
+        row.addWidget(self.create_b)
+        row.addStretch()
+        c = QPushButton(tr("Chiudi"))
+        c.setStyleSheet("background:#c0392b;color:white;padding:4px 14px;")
+        c.clicked.connect(self.accept)
+        row.addWidget(c)
+        lay.addLayout(row)
+        self._ips = ips
+        self._refresh_labels()
+        self.port.valueChanged.connect(lambda *_: self._refresh_labels())
+
+    def _url(self):
+        return f"http://{self._ips[0]}:{self.port.value()}/"
+
+    def _refresh_labels(self):
+        self.url_lbl.setText(
+            tr("Configura in Gitea (repo → Impostazioni → Webhook → Gitea) "
+               "l'URL:") + f"  {self._url()}")
+        srv = self.win.webhook_srv
+        running = bool(srv)
+        self.status_lbl.setText(
+            tr("Stato: {s}").format(s=tr("in ascolto") if running else tr("fermo")))
+        self.start_b.setEnabled(not running)
+        self.stop_b.setEnabled(running)
+
+    def log_event(self, text):
+        if bridge:
+            bridge.call.emit(lambda: self.events.appendPlainText(text))
+        else:
+            self.events.appendPlainText(text)
+
+    def start_srv(self):
+        port, secret = self.port.value(), self.secret.text().strip()
+        set_cfg("webhook_port", port)
+        set_cfg("webhook_secret", secret)
+        dlg = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                body = self.rfile.read(n)
+                if secret:
+                    sig = self.headers.get("X-Gitea-Signature", "")
+                    exp = hmac.new(secret.encode(), body,
+                                   hashlib.sha256).hexdigest()
+                    if not hmac.compare_digest(sig, exp):
+                        self.send_response(403)
+                        self.end_headers()
+                        dlg.log_event(tr("Rifiutato: firma non valida"))
+                        return
+                try:
+                    ev = json.loads(body or b"{}")
+                except ValueError:
+                    ev = {}
+                self.send_response(204)
+                self.end_headers()
+                repo = (ev.get("repository") or {}).get("full_name", "?")
+                ref = ev.get("ref", "")
+                dlg.log_event(tr("{t} push su {r} {ref}").format(
+                    t=time.strftime("%H:%M:%S"), r=repo, ref=ref))
+                if bridge:
+                    bridge.call.emit(lambda: dlg.win.refresh(True))
+
+            def log_message(self, *a):
+                pass
+
+        try:
+            srv = http.server.ThreadingHTTPServer(("0.0.0.0", port), Handler)
+        except OSError as e:
+            QMessageBox.warning(self, APP,
+                                tr("Porta {p} non disponibile: {e}").format(p=port, e=e))
+            return
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.win.webhook_srv = srv
+        self._refresh_labels()
+
+    def stop_srv(self):
+        srv = self.win.webhook_srv
+        if srv:
+            threading.Thread(target=srv.shutdown, daemon=True).start()
+        self.win.webhook_srv = None
+        self._refresh_labels()
+
+    def create_hook(self):
+        s = self.win.slug()
+        if not s:
+            return
+        o, n = s
+        data = {"type": "gitea", "active": True,
+                "events": ["push", "pull_request"],
+                "config": {"url": self._url(), "content_type": "json"}}
+        if self.secret.text().strip():
+            data["config"]["secret"] = self.secret.text().strip()
+
+        def done(res):
+            if isinstance(res, dict) and res.get("id"):
+                QMessageBox.information(self, APP, tr("Webhook creato su Gitea."))
+        self.win.run_async(lambda: api("POST", f"/repos/{o}/{n}/hooks", data),
+                           done, lambda e: QMessageBox.warning(self, APP, e))
+
+
 class CommentDialog(QDialog):
     """Nuovo commento a una issue con supporto alle @menzioni.
 
@@ -1545,6 +2116,7 @@ class MainWindow(QMainWindow):
         self.entries = []
         self.unchecked = set()
         self.sync_mode = "fetch"
+        self.webhook_srv = None
         self.pool = QThreadPool.globalInstance()
         self._build_ui()
         self._build_menu()
@@ -1715,7 +2287,7 @@ class MainWindow(QMainWindow):
         rl.setContentsMargins(4, 4, 4, 4)
         self.ws_chk = QCheckBox(tr("Ignora differenze di spazi"))
         self.ws_chk.toggled.connect(lambda *_: self.show_file_diff(self.files.currentItem(), None))
-        self.diff = DiffView()
+        self.diff = DiffPane()
         self.img_diff = ImageDiff()
         self.diff_stack = QStackedWidget()
         self.diff_stack.addWidget(self.diff)
@@ -1758,7 +2330,7 @@ class MainWindow(QMainWindow):
         self.commit_info.setMaximumHeight(130)
         self.commit_files = QListWidget()
         self.commit_files.currentItemChanged.connect(self.on_commit_file)
-        self.hdiff = DiffView()
+        self.hdiff = DiffPane()
         self.himg = ImageDiff()
         self.hstack = QStackedWidget()
         self.hstack.addWidget(self.hdiff)
@@ -1911,6 +2483,10 @@ class MainWindow(QMainWindow):
         act(m, tr("Stash…"), self.open_stash)
         act(m, tr("Submodule…"), self.open_submodules)
         act(m, "Git LFS…", self.open_lfs)
+        act(m, tr("Tag…"), self.open_tags)
+        act(m, tr("Notifiche…"), self.open_notifications)
+        act(m, tr("Webhook…"), self.open_webhook)
+        act(m, tr("Contributori…"), self.open_contrib)
         act(m, tr("Scarta tutte le modifiche…"), self.discard_all)
         m.addSeparator()
         act(m, tr("Mostra in Esplora risorse"), self.open_explorer, "Ctrl+Shift+F")
@@ -2622,7 +3198,18 @@ class MainWindow(QMainWindow):
 
     def do_merge(self, full):
         r = self.repo
-        if not ask(self, tr("Unire '{full}' in '{cur}'?").format(full=full, cur=r.branch())):
+        try:
+            conflicts = r.merge_conflicts(full)
+        except GitError:
+            conflicts = None
+        if conflicts:
+            msg = tr("Il merge di '{full}' in '{cur}' produrrà conflitti in "
+                     "{n} file:\n\n{files}\n\nContinuare comunque?").format(
+                full=full, cur=r.branch(), n=len(conflicts),
+                files="\n".join(conflicts[:20]))
+            if not ask(self, msg):
+                return
+        elif not ask(self, tr("Unire '{full}' in '{cur}'?").format(full=full, cur=r.branch())):
             return
         try:
             out = r.o("merge", "--no-edit", full)
@@ -2837,6 +3424,7 @@ class MainWindow(QMainWindow):
         m.addAction(tr("Copia SHA"), lambda: QApplication.clipboard().setText(h))
         m.addAction(tr("Crea branch da qui…"), lambda: self.commit_branch(h))
         m.addAction(tr("Crea tag…"), lambda: self.commit_tag(h))
+        m.addAction(tr("Gestisci tag…"), self.open_tags)
         m.addAction(tr("Checkout (detached)"), lambda: self.simple(["checkout", h]))
         m.addSeparator()
         m.addAction(tr("Revert di questo commit"), lambda: self.simple(
@@ -3355,6 +3943,22 @@ class MainWindow(QMainWindow):
         if self.repo:
             LfsDialog(self, self.repo).exec()
             self.refresh(True)
+
+    def open_tags(self):
+        if self.repo:
+            TagDialog(self).exec()
+            self.refresh(True)
+
+    def open_contrib(self):
+        if self.repo:
+            ContributorsDialog(self, self.repo).exec()
+
+    def open_notifications(self):
+        if self.need_server():
+            NotificationsDialog(self).exec()
+
+    def open_webhook(self):
+        WebhookDialog(self).exec()
 
     def repo_settings(self):
         if self.repo and RepoSettingsDialog(self, self.repo).exec():

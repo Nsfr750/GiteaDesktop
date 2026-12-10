@@ -72,10 +72,17 @@ TRANSLATIONS = {
             "<h3>6. Repository → Strumenti</h3>"
             "<ul><li><b>Stash</b>: crea, applica, pop, elimina con anteprima.</li>"
             "<li><b>Submodule</b>: elenco, aggiunta, aggiornamento, sync, deinit.</li>"
-            "<li><b>Git LFS</b>: inizializza, traccia pattern, pull, ambiente.</li></ul>"
+            "<li><b>Git LFS</b>: inizializza, traccia pattern, pull, ambiente.</li>"
+            "<li><b>Tag</b>: elenco, crea, elimina, push (singolo o tutti).</li>"
+            "<li><b>Notifiche</b>: elenco Gitea, marcatura come lette, apri nel browser.</li>"
+            "<li><b>Webhook</b>: server locale che aggiorna l'app a ogni push; "
+            "<b>Contributori</b>: grafico dei commit per autore.</li>"
+            "<li><b>Ctrl+F</b> nei diff: ricerca full-text con evidenziazione; "
+            "controllo conflitti prima di ogni merge (git ≥ 2.38).</li></ul>"
             "<h3>7. Scorciatoie</h3>"
             "<p><code>Ctrl+1…5</code> schede · <code>F5</code> aggiorna · "
             "<code>Ctrl+P</code> push · <code>Ctrl+Shift+P</code> pull · "
+            "<code>Ctrl+F</code> cerca nel diff · "
             "<code>Ctrl+B</code> branch · <code>Ctrl+R</code> nuova PR · "
             "<code>Ctrl+`</code> terminale · <code>F1</code> questa guida.</p>"
             "<h3>8. Menu Info</h3>"
@@ -155,10 +162,17 @@ TRANSLATIONS = {
             "<h3>6. Repository → Tools</h3>"
             "<ul><li><b>Stash</b>: create, apply, pop, drop with preview.</li>"
             "<li><b>Submodules</b>: list, add, update, sync, deinit.</li>"
-            "<li><b>Git LFS</b>: init, track patterns, pull, env.</li></ul>"
+            "<li><b>Git LFS</b>: init, track patterns, pull, env.</li>"
+            "<li><b>Tags</b>: list, create, delete, push (single or all).</li>"
+            "<li><b>Notifications</b>: Gitea list, mark as read, open in browser.</li>"
+            "<li><b>Webhook</b>: local server refreshing the app on every push; "
+            "<b>Contributors</b>: commits-per-author chart.</li>"
+            "<li><b>Ctrl+F</b> in diffs: full-text search with highlighting; "
+            "pre-merge conflict check (git ≥ 2.38).</li></ul>"
             "<h3>7. Shortcuts</h3>"
             "<p><code>Ctrl+1…5</code> tabs · <code>F5</code> refresh · "
             "<code>Ctrl+P</code> push · <code>Ctrl+Shift+P</code> pull · "
+            "<code>Ctrl+F</code> search in diff · "
             "<code>Ctrl+B</code> branches · <code>Ctrl+R</code> new PR · "
             "<code>Ctrl+`</code> terminal · <code>F1</code> this help.</p>"
             "<h3>8. Info menu</h3>"
@@ -603,5 +617,63 @@ TRANSLATIONS = {
             ("Configure the server URL and OAuth client ID for OAuth login.\n"
              "Register an OAuth app in Gitea with redirect "
              "http://127.0.0.1:8765/callback"),
+        # Diff search bar
+        "Cerca nel diff…": "Search in diff…",
+        "Trova:": "Find:",
+        "Precedente": "Previous",
+        "Successivo": "Next",
+        # Notifications
+        "Notifiche Gitea": "Gitea notifications",
+        "Notifiche…": "Notifications…",
+        "Tipo": "Type",
+        "Aggiornata": "Updated",
+        "Segna come letta": "Mark as read",
+        "Segna tutte come lette": "Mark all as read",
+        "{n} notifiche, {u} non lette": "{n} notifications, {u} unread",
+        # Contributors
+        "Contributori…": "Contributors…",
+        "Contributi per autore": "Contributions per author",
+        "(nessun dato)": "(no data)",
+        "{a} autori, {n} commit totali": "{a} authors, {n} total commits",
+        # Tags
+        "Tag…": "Tags…",
+        "Gestione tag": "Tag management",
+        "Gestisci tag…": "Manage tags…",
+        "Tag": "Tag",
+        "Nuovo tag…": "New tag…",
+        "Messaggio (vuoto = tag leggero):": "Message (empty = lightweight tag):",
+        "Eliminare il tag locale '{name}'?": "Delete local tag '{name}'?",
+        "Eliminare anche il tag '{name}' dal remoto '{rem}'?":
+            "Also delete tag '{name}' from remote '{rem}'?",
+        "Eliminazione tag remoto…": "Deleting remote tag…",
+        "Push tag": "Push tag",
+        "Push del tag…": "Pushing tag…",
+        "Push di tutti i tag": "Push all tags",
+        # Webhook
+        "Webhook…": "Webhook…",
+        "Webhook Gitea": "Gitea webhook",
+        "Porta:": "Port:",
+        "Segreto (opz.):": "Secret (opt.):",
+        ("Configura in Gitea (repo → Impostazioni → Webhook → Gitea) "
+         "l'URL:"):
+            ("Configure this URL in Gitea "
+             "(repo → Settings → Webhooks → Gitea):"),
+        "Stato: {s}": "Status: {s}",
+        "in ascolto": "listening",
+        "fermo": "stopped",
+        "Avvia": "Start",
+        "Ferma": "Stop",
+        "Eventi ricevuti:": "Received events:",
+        "Crea webhook sul repo…": "Create webhook on repo…",
+        "Registra il webhook su Gitea via API": "Register the webhook on Gitea via API",
+        "Webhook creato su Gitea.": "Webhook created on Gitea.",
+        "Porta {p} non disponibile: {e}": "Port {p} unavailable: {e}",
+        "Rifiutato: firma non valida": "Rejected: invalid signature",
+        "{t} push su {r} {ref}": "{t} push on {r} {ref}",
+        # Merge dry-run
+        ("Il merge di '{full}' in '{cur}' produrrà conflitti in "
+         "{n} file:\n\n{files}\n\nContinuare comunque?"):
+            ("Merging '{full}' into '{cur}' will produce conflicts in "
+             "{n} files:\n\n{files}\n\nContinue anyway?"),
     },
 }
