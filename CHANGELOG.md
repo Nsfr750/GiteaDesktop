@@ -1,0 +1,51 @@
+<!-- markdownlint-disable MD024 — i nomi di sezione (Aggiunto, Modificato, …) si ripetono per ogni versione per convenzione Keep a Changelog -->
+# Changelog
+
+Tutte le modifiche rilevanti a questo progetto saranno documentate in questo file.
+
+Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/),
+e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it/).
+
+## [1.0.0] - 2026-12-10
+
+### Aggiunto
+
+- Prima release: client Git desktop in stile GitHub Desktop per server
+  Gitea self-hosted, in un unico file `main.py` (PySide6).
+- Gestione repository: clonazione dall'elenco dei repo del server (con
+  filtro) o da URL, aggiunta di repository locali, creazione guidata con
+  README, `.gitignore` e branch iniziale personalizzabile.
+- Pubblicazione su Gitea via API (`/user/repos`, `/orgs/{org}/repos`) con
+  scelta del proprietario e visibilità privata/pubblica.
+- Scheda «Modifiche»: badge di stato colorati, diff con evidenziazione,
+  opzione ignora-spazi, staging selettivo, commit, amend, annulla commit,
+  scarta modifiche, aggiungi a `.gitignore` e risoluzione conflitti
+  (nostra/loro versione, segna come risolto).
+- Gestione branch: checkout (con auto-stash se ci sono modifiche locali),
+  creazione, merge, rebase, rinomina ed eliminazione — locali e remoti.
+- Scheda «Cronologia»: log del branch corrente o di tutti i branch,
+  ricerca, diff per commit e azioni su commit (branch, tag, checkout
+  detached, revert, cherry-pick, reset soft/mixed/hard, apri su Gitea).
+- Scheda «Pull request» (API Gitea): elenco aperte/chiuse/tutte,
+  creazione, checkout locale (`pull/N/head`), merge
+  (merge/rebase/rebase-merge/squash) e chiusura.
+- Gestione stash con anteprima diff: crea, applica, pop, elimina.
+- Banner di stato per merge/rebase/cherry-pick/revert in corso con
+  Continua/Interrompi.
+- Pulsante di sync intelligente: Fetch / Pull ↓ / Push ↑ / Pubblica
+  branch / Pubblica repository in base ad ahead-behind; push dei tag.
+- Aggiornamento automatico ogni 4 s e auto-fetch ogni 5 minuti.
+- Opzioni (`File → Opzioni`): URL server, token (salvato nel Credential
+  Manager via `keyring`), ignora SSL self-signed, identità Git, branch
+  predefinito, strategia pull, editor esterno.
+- Menu «Info» con dialog «Informazioni» (`about.py`) e «Sponsor»
+  (`sponsor.py`, QR Monero generato con qrcode + wand, senza PIL).
+- Internazionalizzazione (`lang/`): italiano e inglese selezionabili
+  dalle Opzioni; solo tema scuro (palette Fusion).
+- `version.py` con la versione dell'applicazione (Semantic Versioning 2.0.0).
+- Icona dell'applicazione in `assets/` (`gitea.png`, `gitea.ico` multi-size)
+  con AppUserModelID `Tuxxle.GiteaDesktop` su Windows.
+- `INST/compile.py`: build dell'eseguibile con Nuitka (onefile/standalone,
+  Linux via Docker) e `INST/clean_pycache.py`.
+- Documentazione: `README.md`, `CHANGELOG.md`, `SECURITY.md`, `TO_DO.md`,
+  `requirements.txt`, `requirements-build.txt`, licenza GPLv3.
