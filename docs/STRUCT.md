@@ -37,6 +37,7 @@ GiteaDesktop/
 │
 ├── INST/                   # Installazione e compilazione
 │   ├── compile.py          # Compilazione standalone con Nuitka
+│   ├── sign.py             # Firma Authenticode dell'eseguibile (signtool)
 │   ├── clean_pycache.py    # Pulizia delle cartelle __pycache__
 │   └── requirements-build.txt  # Dipendenze di build
 │

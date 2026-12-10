@@ -62,6 +62,10 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
   grafo dei branch, gestore lingua, versioni).
 - Screenshot dell'applicazione in `docs/screenshot.png` e nel README;
   struttura del progetto in `docs/STRUCT.md`.
+- `INST/sign.py`: firma Authenticode dell'eseguibile con `signtool`
+  (SHA-256 + timestamp RFC3161, certificato predefinito
+  `X:\Certificati\tuxxle.pfx`, password da `SIGN_PASSWORD` o interattiva);
+  opzione `--sign` in `INST/compile.py` per firmare dopo la build.
 - Gestione stash con anteprima diff: crea, applica, pop, elimina.
 - Banner di stato per merge/rebase/cherry-pick/revert in corso con
   Continua/Interrompi.

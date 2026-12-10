@@ -161,9 +161,23 @@ pip install -r INST/requirements-build.txt
 python INST/compile.py              # one-file executable → dist/GiteaDesktop.exe
 python INST/compile.py --standalone # folder distribution
 python INST/compile.py --linux      # Linux binary via Docker
+python INST/compile.py --sign       # build + Authenticode signature
 ```
 
 The executable will be in the `dist` directory.
+
+### Signing the executable
+
+`INST/sign.py` signs `dist/GiteaDesktop.exe` with `signtool` (Windows SDK),
+SHA-256 + RFC3161 timestamp. The default certificate is
+`X:\Certificati\tuxxle.pfx`; the password comes from the `SIGN_PASSWORD`
+environment variable or is asked interactively:
+
+```bash
+python INST/sign.py                    # sign with the default PFX
+python INST/sign.py --verify-only      # verify an existing signature
+python INST/sign.py --thumbprint AB12… # use a cert from the Windows store
+```
 
 ## 📜 License
 
